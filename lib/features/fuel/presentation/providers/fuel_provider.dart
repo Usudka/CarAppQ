@@ -29,6 +29,7 @@ class FuelProvider extends ChangeNotifier {
   String _searchQuery = '';
   List<FuelRecord> _filteredRecords = [];
   int? _selectedVehicleId;
+  String? _selectedFuelType;
 
   FuelProvider({FuelRepository? repository})
       : _repository = repository ?? FuelRepository() {
@@ -67,6 +68,20 @@ class FuelProvider extends ChangeNotifier {
   
   /// Текущий выбранный автомобиль
   int? get selectedVehicleId => _selectedVehicleId;
+  
+  /// Текущий выбранный тип топлива
+  String? get selectedFuelType => _selectedFuelType;
+  
+  /// Получение уникальных типов топлива
+  List<String> get fuelTypes {
+    final types = <String>{};
+    for (final record in _fuelRecords) {
+      if (record.fuelType != null && record.fuelType!.isNotEmpty) {
+        types.add(record.fuelType!);
+      }
+    }
+    return types.toList();
+  }
 
   /// Получить запись по ID
   /// 
@@ -95,7 +110,7 @@ class FuelProvider extends ChangeNotifier {
       
       _selectedVehicleId = vehicleId;
       _fuelRecords = await _repository.getAllFuelRecords(vehicleId: vehicleId);
-      _applySearch();
+      _applyFilters();
 
       _logger.i('Загружено ${_fuelRecords.length} записей о заправках');
     } catch (e) {
@@ -120,7 +135,7 @@ class FuelProvider extends ChangeNotifier {
       final newRecord = record.copyWith(id: id);
       
       _fuelRecords.insert(0, newRecord); // Добавляем в начало списка
-      _applySearch();
+      _applyFilters();
       
       _logger.i('Запись о заправке добавлена с ID: $id');
       return true;
@@ -154,7 +169,7 @@ class FuelProvider extends ChangeNotifier {
         final index = _fuelRecords.indexWhere((r) => r.id == record.id);
         if (index != -1) {
           _fuelRecords[index] = record;
-          _applySearch();
+          _applyFilters();
         }
         
         // Обновляем выбранную запись если это она
@@ -191,7 +206,7 @@ class FuelProvider extends ChangeNotifier {
       if (count > 0) {
         // Удаляем из локального списка
         _fuelRecords.removeWhere((record) => record.id == id);
-        _applySearch();
+        _applyFilters();
         
         // Сбрасываем выбранную запись если она удалена
         if (_selectedRecord?.id == id) {
@@ -229,31 +244,66 @@ class FuelProvider extends ChangeNotifier {
   /// [query] Строка для поиска
   void setSearchQuery(String query) {
     _searchQuery = query.trim();
-    _applySearch();
+    _applyFilters();
     _logger.d('Установлен поисковый запрос: "$_searchQuery"');
   }
 
   /// Очистка поискового запроса
   void clearSearch() {
     _searchQuery = '';
-    _filteredRecords.clear();
-    notifyListeners();
+    _applyFilters();
     _logger.d('Поиск очищен');
   }
+  
+  /// Очистка всех фильтров
+  void clearFilters() {
+    _searchQuery = '';
+    _selectedVehicleId = null;
+    _selectedFuelType = null;
+    _applyFilters();
+    _logger.d('Фильтры очищены');
+  }
+  
+  /// Установка фильтра по типу топлива
+  void setFuelTypeFilter(String? fuelType) {
+    _selectedFuelType = fuelType;
+    _applyFilters();
+    _logger.d('Установлен фильтр по типу топлива: $fuelType');
+  }
+  
+  /// Установка фильтра по автомобилю
+  void setVehicleFilter(int? vehicleId) {
+    _selectedVehicleId = vehicleId;
+    _applyFilters();
+    _logger.d('Установлен фильтр по автомобилю: $vehicleId');
+  }
 
-  /// Применение поискового фильтра
-  void _applySearch() {
-    if (_searchQuery.isEmpty) {
-      _filteredRecords.clear();
-    } else {
+  /// Применение всех фильтров
+  void _applyFilters() {
+    List<FuelRecord> filtered = _fuelRecords;
+    
+    // Применяем фильтр по поиску
+    if (_searchQuery.isNotEmpty) {
       final query = _searchQuery.toLowerCase();
-      _filteredRecords = _fuelRecords.where((record) {
+      filtered = filtered.where((record) {
         return (record.station?.toLowerCase().contains(query) ?? false) ||
                (record.fuelType?.toLowerCase().contains(query) ?? false) ||
                (record.location?.toLowerCase().contains(query) ?? false) ||
                record.formattedCost.contains(query);
       }).toList();
     }
+    
+    // Применяем фильтр по типу топлива
+    if (_selectedFuelType != null) {
+      filtered = filtered.where((record) => record.fuelType == _selectedFuelType).toList();
+    }
+    
+    // Применяем фильтр по автомобилю
+    if (_selectedVehicleId != null) {
+      filtered = filtered.where((record) => record.vehicleId == _selectedVehicleId).toList();
+    }
+    
+    _filteredRecords = filtered;
     notifyListeners();
   }
 

@@ -8,6 +8,7 @@ import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
 import '../widgets/vehicle_card.dart';
 import 'vehicle_statistics_screen.dart';
+import 'vehicle_comparison_screen.dart';
 
 /// Экран списка автомобилей
 /// 
@@ -289,17 +290,80 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
       return;
     }
 
+    final vehicles = provider.vehicles;
+    final selectedVehicles = <int>{};
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Сравнение автомобилей'),
-        content: const Text('Функция сравнения автомобилей будет добавлена в следующих обновлениях'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('ОК'),
-          ),
-        ],
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Сравнение автомобилей'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Выберите автомобили для сравнения (2-4):'),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 300,
+                    child: ListView.builder(
+                      itemCount: vehicles.length,
+                      itemBuilder: (context, index) {
+                        final vehicle = vehicles[index];
+                        final isSelected = selectedVehicles.contains(vehicle.id);
+                        
+                        return CheckboxListTile(
+                          title: Text('${vehicle.make} ${vehicle.model}'),
+                          subtitle: Text('${vehicle.year}, ${vehicle.fuelType}'),
+                          value: isSelected,
+                          onChanged: (value) {
+                            setState(() {
+                              if (value == true) {
+                                if (selectedVehicles.length < 4) {
+                                  selectedVehicles.add(vehicle.id!);
+                                }
+                              } else {
+                                selectedVehicles.remove(vehicle.id);
+                              }
+                            });
+                          },
+                          controlAffinity: ListTileControlAffinity.leading,
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Отмена'),
+              ),
+              ElevatedButton(
+                onPressed: selectedVehicles.length >= 2
+                    ? () {
+                        Navigator.of(context).pop();
+                        _navigateToComparisonScreen(selectedVehicles.toList());
+                      }
+                    : null,
+                child: const Text('Сравнить'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  /// Переход к экрану сравнения
+  void _navigateToComparisonScreen(List<int> vehicleIds) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => VehicleComparisonScreen(vehicleIds: vehicleIds),
       ),
     );
   }
