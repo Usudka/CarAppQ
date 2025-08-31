@@ -1,0 +1,448 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../providers/fuel_provider.dart';
+import '../widgets/fuel_record_card.dart';
+import 'add_edit_fuel_screen.dart';
+
+/// Экран списка записей о заправках
+/// 
+/// Отображает все записи о заправках с возможностью фильтрации и поиска
+class FuelListScreen extends StatefulWidget {
+  final int? vehicleId;
+
+  const FuelListScreen({
+    super.key,
+    this.vehicleId,
+  });
+
+  @override
+  State<FuelListScreen> createState() => _FuelListScreenState();
+}
+
+class _FuelListScreenState extends State<FuelListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  bool _isSearchVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadFuelRecords();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Обработка изменения поискового запроса
+  void _onSearchChanged() {
+    final provider = context.read<FuelProvider>();
+    provider.setSearchQuery(_searchController.text);
+  }
+
+  /// Загрузка записей о заправках
+  Future<void> _loadFuelRecords() async {
+    final provider = context.read<FuelProvider>();
+    await provider.loadFuelRecords(vehicleId: widget.vehicleId);
+  }
+
+  /// Переключение видимости поисковой строки
+  void _toggleSearch() {
+    setState(() {
+      _isSearchVisible = !_isSearchVisible;
+      if (!_isSearchVisible) {
+        _searchController.clear();
+        final provider = context.read<FuelProvider>();
+        provider.clearSearch();
+      }
+    });
+  }
+
+  /// Обработка действий меню
+  void _handleMenuAction(String action) {
+    final provider = context.read<FuelProvider>();
+    
+    switch (action) {
+      case 'refresh':
+        provider.refresh();
+        break;
+      case 'filter':
+        _showFilterDialog();
+        break;
+      case 'statistics':
+        _showStatistics();
+        break;
+    }
+  }
+
+  /// Показать диалог фильтров
+  void _showFilterDialog() {
+    // TODO: Реализовать диалог фильтрации
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Фильтры будут добавлены в следующих обновлениях'),
+      ),
+    );
+  }
+
+  /// Показать статистику
+  void _showStatistics() {
+    final provider = context.read<FuelProvider>();
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Статистика заправок'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Всего записей: ${provider.recordCount}'),
+            const SizedBox(height: 8),
+            Text('Общая стоимость: ${provider.totalCost.toStringAsFixed(0)} ₽'),
+            const SizedBox(height: 8),
+            Text('Общий объем: ${provider.totalLiters.toStringAsFixed(1)} л'),
+            const SizedBox(height: 8),
+            Text('Средняя цена: ${provider.averagePricePerLiter.toStringAsFixed(2)} ₽/л'),
+            if (provider.mostPopularStation != null) ...[
+              const SizedBox(height: 8),
+              Text('Популярная АЗС: ${provider.mostPopularStation}'),
+            ],
+          ],
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Colors.purple,
+        foregroundColor: Colors.white,
+        title: _isSearchVisible
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  hintText: 'Поиск заправок...',
+                  border: InputBorder.none,
+                  hintStyle: TextStyle(color: Colors.white70),
+                ),
+                style: const TextStyle(color: Colors.white),
+                cursorColor: Colors.white,
+              )
+            : widget.vehicleId != null
+                ? const Text('Заправки автомобиля')
+                : const Text('Все заправки'),
+        actions: [
+          IconButton(
+            icon: Icon(_isSearchVisible ? Icons.close : Icons.search),
+            onPressed: _toggleSearch,
+          ),
+          PopupMenuButton<String>(
+            onSelected: _handleMenuAction,
+            itemBuilder: (context) => [
+              const PopupMenuItem(
+                value: 'refresh',
+                child: ListTile(
+                  leading: Icon(Icons.refresh),
+                  title: Text('Обновить'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'filter',
+                child: ListTile(
+                  leading: Icon(Icons.filter_list),
+                  title: Text('Фильтры'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'statistics',
+                child: ListTile(
+                  leading: Icon(Icons.analytics),
+                  title: Text('Статистика'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      body: Consumer<FuelProvider>(
+        builder: (context, provider, child) {
+          // Состояние загрузки
+          if (provider.isLoading) {
+            return const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Загрузка заправок...'),
+                ],
+              ),
+            );
+          }
+
+          // Состояние ошибки
+          if (provider.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: Colors.red,
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Ошибка загрузки',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      provider.errorMessage ?? 'Неизвестная ошибка',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: () => provider.refresh(),
+                      child: const Text('Повторить'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          // Пустое состояние
+          if (!provider.hasRecords) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.local_gas_station_outlined,
+                      size: 100,
+                      color: Colors.grey,
+                    ),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'Нет записей о заправках',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Добавьте первую заправку\\nдля отслеживания расходов',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: Colors.grey,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => AddEditFuelScreen(
+                              vehicleId: widget.vehicleId,
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('Добавить заправку'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.purple,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          final records = provider.fuelRecords;
+          
+          return Column(
+            children: [
+              // Статистика заправок
+              if (provider.hasRecords)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  margin: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.purple.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.purple.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Всего: ${provider.recordCount}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Объем: ${provider.totalLiters.toStringAsFixed(1)} л',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Стоимость: ${provider.totalCost.toStringAsFixed(0)} ₽',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Средняя цена: ${provider.averagePricePerLiter.toStringAsFixed(2)} ₽/л',
+                              style: TextStyle(color: Colors.grey[600]),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              
+              // Список заправок
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () => provider.refresh(),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: records.length,
+                    itemBuilder: (context, index) {
+                      final record = records[index];
+                      return FuelRecordCard(
+                        record: record,
+                        onTap: () {
+                          // TODO: Навигация к деталям заправки
+                        },
+                        onEdit: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => AddEditFuelScreen(
+                                vehicleId: widget.vehicleId,
+                                recordId: record.id,
+                              ),
+                            ),
+                          );
+                        },
+                        onDelete: () => _showDeleteDialog(record),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (context) => AddEditFuelScreen(
+                vehicleId: widget.vehicleId,
+              ),
+            ),
+          );
+        },
+        backgroundColor: Colors.purple,
+        child: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  /// Показать диалог подтверждения удаления
+  void _showDeleteDialog(record) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Удалить запись?'),
+        content: Text(
+          'Вы уверены, что хотите удалить запись о заправке\\n'
+          'от ${record.formattedDate}?\\n\\n'
+          'Это действие нельзя будет отменить.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.of(context).pop();
+              final provider = context.read<FuelProvider>();
+              final success = await provider.deleteFuelRecord(record.id!);
+              
+              if (success && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Запись удалена'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+  }
+}
