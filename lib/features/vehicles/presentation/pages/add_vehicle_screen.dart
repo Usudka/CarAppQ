@@ -273,26 +273,14 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             const SizedBox(height: 16),
 
             // Цвет автомобиля
-            DropdownButtonFormField<String>(
-              value: _colorController.text.isEmpty ? null : _colorController.text,
+            TextFormField(
+              controller: _colorController,
               decoration: const InputDecoration(
                 labelText: 'Цвет',
+                hintText: 'Например: Белый, Черный, Серебристый',
                 prefixIcon: Icon(Icons.palette),
               ),
-              items: AppConstants.vehicleColors.map((color) {
-                return DropdownMenuItem(
-                  value: color,
-                  child: Text(color),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  setState(() {
-                    _colorController.text = value;
-                  });
-                }
-              },
-              hint: const Text('Выберите цвет'),
+              textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 16),
 

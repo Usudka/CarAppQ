@@ -153,20 +153,28 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
               DropdownButtonFormField<String>(
                 value: _currentFilter,
                 decoration: const InputDecoration(
-                  labelText: 'Фильтр',
+                  labelText: 'Фильтр по возрасту',
                   border: OutlineInputBorder(),
                 ),
-                items: [
-                  const DropdownMenuItem(value: 'all', child: Text('Все')),
-                  const DropdownMenuItem(value: 'recent', child: Text('Новые (менее 5 лет)')),
-                  const DropdownMenuItem(value: 'old', child: Text('Старые (более 10 лет)')),
-                  const DropdownMenuItem(value: 'highMileage', child: Text('Большой пробег (>100,000 км)')),
+                items: const [
+                  DropdownMenuItem(
+                    value: 'all',
+                    child: Text('Все'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'recent',
+                    child: Text('Новые (менее 5 лет)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'old',
+                    child: Text('Старые (более 10 лет)'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'highMileage',
+                    child: Text('Большой пробег (>100,000 км)'),
+                  ),
                 ],
-                onChanged: (value) {
-                  if (value != null) {
-                    _applyFilter(value);
-                  }
-                },
+                onChanged: (value) => _applyFilter(value!),
               ),
               const SizedBox(height: 16),
               const Text('Пользовательские фильтры:', style: TextStyle(fontWeight: FontWeight.bold)),

@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
-import '../../../../shared/widgets/dropdown_selector.dart';
 import '../providers/settings_provider.dart';
 import 'about_screen.dart';
 
@@ -304,93 +303,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Настройка темной темы
   Widget _buildDarkThemeTile(BuildContext context, SettingsProvider provider) {
-    final themeOptions = {
-      'system': 'Как в системе',
-      'light': 'Светлая',
-      'dark': 'Темная',
-    };
-
-    String getCurrentThemeValue() {
-      if (provider.isDarkTheme && provider.settings.themeMode != 'system') {
-        return 'dark';
-      } else if (!provider.isDarkTheme && provider.settings.themeMode != 'system') {
-        return 'light';
-      } else {
-        return 'system';
-      }
-    }
-
-    return ListTile(
-      leading: const Icon(Icons.dark_mode),
-      title: const Text('Тема оформления'),
-      subtitle: Text(themeOptions[getCurrentThemeValue()] ?? 'Как в системе'),
-      onTap: () => _showThemeSelectionDialog(
-        context,
-        'Тема оформления',
-        themeOptions,
-        getCurrentThemeValue(),
-        provider,
-      ),
-    );
-  }
-
-  /// Диалог выбора темы
-  void _showThemeSelectionDialog(
-    BuildContext context,
-    String title,
-    Map<String, String> options,
-    String currentValue,
-    SettingsProvider provider,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 300,
-          child: DropdownSelector<String>(
-            label: title,
-            value: currentValue,
-            items: options.entries.map((e) => MapEntry(e.key, e.value)).toList(),
-            onChanged: (value) async {
-              if (value != null) {
-                Navigator.of(context).pop();
-                bool success;
-                
-                switch (value) {
-                  case 'system':
-                    success = await provider.setThemeMode('system');
-                    break;
-                  case 'light':
-                    success = await provider.setThemeMode('light');
-                    break;
-                  case 'dark':
-                    success = await provider.setThemeMode('dark');
-                    break;
-                  default:
-                    success = false;
-                }
-                
-                if (!success && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Не удалось сохранить настройку'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-            isExpanded: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Закрыть'),
-          ),
-        ],
-      ),
+    return SwitchListTile(
+      secondary: const Icon(Icons.dark_mode),
+      title: const Text('Темная тема'),
+      subtitle: const Text('Использовать темную тему оформления'),
+      value: provider.isDarkTheme,
+      onChanged: provider.isSaving ? null : provider.setDarkTheme,
     );
   }
 
@@ -477,73 +395,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Настройка частоты резервного копирования
   Widget _buildBackupFrequencyTile(BuildContext context, SettingsProvider provider) {
-    // Опции частоты резервного копирования
-    final frequencyOptions = {
-      1: 'Ежедневно',
-      7: 'Еженедельно',
-      30: 'Ежемесячно',
-    };
-
     return ListTile(
       leading: const Icon(Icons.schedule),
       title: const Text('Частота резервного копирования'),
-      subtitle: Text(frequencyOptions[provider.settings.backupFrequency] ?? 
-             'Каждые ${provider.settings.backupFrequency} дней'),
-      onTap: () => _showFrequencySelectionDialog(
-        context,
-        'Частота резервного копирования',
-        frequencyOptions,
-        provider.settings.backupFrequency,
-        provider,
-      ),
-    );
-  }
-
-  /// Диалог выбора частоты резервного копирования
-  void _showFrequencySelectionDialog(
-    BuildContext context,
-    String title,
-    Map<int, String> options,
-    int currentValue,
-    SettingsProvider provider,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 300,
-          child: DropdownSelector<int>(
-            label: title,
-            value: currentValue,
-            items: options.entries.map((e) => MapEntry(e.key, e.value)).toList(),
-            onChanged: (value) async {
-              if (value != null) {
-                Navigator.of(context).pop();
-                final newSettings = provider.settings.copyWith(backupFrequency: value);
-                final success = await provider.saveSettings(newSettings);
-                if (!success && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Не удалось сохранить настройку'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
-                }
-              }
-            },
-            isExpanded: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Закрыть'),
-          ),
-        ],
-      ),
-    );
-  }
+      subtitle: Text('Каждые ${provider.settings.backupFrequency} дней'),
       onTap: () => _showNumberDialog(
         context,
         'Частота резервного копирования',
@@ -597,39 +452,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
     String currentValue,
     Future<bool> Function(String) onSelected,
   ) {
+    String selectedValue = currentValue;
+    
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: SizedBox(
-          width: 300,
-          child: DropdownSelector<String>(
-            label: title,
-            value: currentValue,
-            items: options.entries.map((e) => MapEntry(e.key, e.value)).toList(),
-            onChanged: (value) async {
-              if (value != null) {
-                Navigator.of(context).pop();
-                final success = await onSelected(value);
-                if (!success && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Не удалось сохранить настройку'),
-                      backgroundColor: Colors.red,
-                    ),
-                  );
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: Text(title),
+            content: DropdownButtonFormField<String>(
+              value: selectedValue,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+              ),
+              items: options.entries.map((entry) {
+                return DropdownMenuItem<String>(
+                  value: entry.key,
+                  child: Text(entry.value),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    selectedValue = value;
+                  });
                 }
-              }
-            },
-            isExpanded: true,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Закрыть'),
-          ),
-        ],
+              },
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Отмена'),
+              ),
+              ElevatedButton(
+                onPressed: () async {
+                  Navigator.of(context).pop();
+                  final success = await onSelected(selectedValue);
+                  if (!success && mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Не удалось сохранить настройку'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                },
+                child: const Text('Сохранить'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

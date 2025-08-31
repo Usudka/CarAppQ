@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
 import '../../../vehicles/presentation/providers/vehicle_provider.dart';
-import '../../../../core/constants/app_constants.dart';
 import '../../../maintenance/presentation/providers/maintenance_provider.dart';
 import '../../../fuel/presentation/providers/fuel_provider.dart';
 import '../providers/analytics_provider.dart';
@@ -483,7 +482,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   void _handleMenuAction(String action) {
     switch (action) {
       case 'export':
-        _showExportDialog();
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Функция экспорта будет добавлена'),
+          ),
+        );
         break;
       case 'settings':
         ScaffoldMessenger.of(context).showSnackBar(
@@ -493,59 +496,5 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
         );
         break;
     }
-  }
-
-  /// Показать диалог экспорта
-  void _showExportDialog() {
-    String selectedFormat = AppConstants.exportFormats.first;
-    
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Экспорт данных'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Выберите формат экспорта:'),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              value: selectedFormat,
-              items: AppConstants.exportFormats.map((format) {
-                return DropdownMenuItem(
-                  value: format,
-                  child: Text(format),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) {
-                  selectedFormat = value;
-                }
-              },
-              decoration: const InputDecoration(
-                labelText: 'Формат',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Отмена'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Экспорт в $selectedFormat начат'),
-                ),
-              );
-            },
-            child: const Text('Экспорт'),
-          ),
-        ],
-      ),
-    );
   }
 }

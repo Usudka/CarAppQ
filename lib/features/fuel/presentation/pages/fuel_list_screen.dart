@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
-import '../../../../core/constants/app_constants.dart';
+import '../../../../features/vehicles/presentation/providers/vehicle_provider.dart';
 import '../providers/fuel_provider.dart';
 import '../widgets/fuel_record_card.dart';
 import 'add_edit_fuel_screen.dart';
@@ -87,69 +87,97 @@ class _FuelListScreenState extends State<FuelListScreen> {
   /// Показать диалог фильтров
   void _showFilterDialog() {
     final provider = context.read<FuelProvider>();
-    String? selectedFuelType = provider.currentFilter.fuelType;
-    String? selectedStation = provider.currentFilter.station;
     
+    // Получаем доступные типы топлива из провайдера
+    final fuelTypes = provider.fuelTypes;
+    
+    String? selectedFuelType = provider.selectedFuelType;
+    String? selectedVehicleId = provider.selectedVehicleId?.toString();
+    
+    // Получаем список автомобилей для фильтрации
+    final vehicleProvider = context.read<VehicleProvider>();
+    final vehicles = vehicleProvider.vehicles;
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Фильтры'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                value: selectedFuelType,
-                decoration: const InputDecoration(
-                  labelText: 'Тип топлива',
-                  border: OutlineInputBorder(),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) {
+          return AlertDialog(
+            title: const Text('Фильтры'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Фильтр по типу топлива
+                DropdownButtonFormField<String?>(
+                  value: selectedFuelType,
+                  decoration: const InputDecoration(
+                    labelText: 'Тип топлива',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Все типы'),
+                    ),
+                    ...fuelTypes.map((type) => DropdownMenuItem<String?>(
+                      value: type,
+                      child: Text(type),
+                    )),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      selectedFuelType = value;
+                    });
+                  },
                 ),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Все типы')),
-                  ...AppConstants.fuelTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))),
-                ],
-                onChanged: (value) {
-                  selectedFuelType = value;
+                const SizedBox(height: 16),
+                // Фильтр по автомобилю
+                DropdownButtonFormField<String?>(
+                  value: selectedVehicleId,
+                  decoration: const InputDecoration(
+                    labelText: 'Автомобиль',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Все автомобили'),
+                    ),
+                    ...vehicles.map((vehicle) => DropdownMenuItem<String?>(
+                      value: vehicle.id.toString(),
+                      child: Text('${vehicle.make} ${vehicle.model}'),
+                    )),
+                  ],
+                  onChanged: (value) {
+                    setState(() {
+                      selectedVehicleId = value;
+                    });
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () {
+                  provider.clearFilters();
+                  Navigator.of(context).pop();
                 },
+                child: const Text('Очистить'),
               ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                value: selectedStation,
-                decoration: const InputDecoration(
-                  labelText: 'АЗС',
-                  border: OutlineInputBorder(),
-                ),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Все АЗС')),
-                  // TODO: Заполнить списком популярных АЗС из провайдера
-                  const DropdownMenuItem(value: 'Лукойл', child: Text('Лукойл')),
-                  const DropdownMenuItem(value: 'Роснефть', child: Text('Роснефть')),
-                  const DropdownMenuItem(value: 'ТНК', child: Text('ТНК')),
-                  const DropdownMenuItem(value: 'Газпромнефть', child: Text('Газпромнефть')),
-                ],
-                onChanged: (value) {
-                  selectedStation = value;
+              ElevatedButton(
+                onPressed: () {
+                  // Применяем фильтры
+                  provider.setFuelTypeFilter(selectedFuelType);
+                  provider.setVehicleFilter(
+                    selectedVehicleId != null ? int.tryParse(selectedVehicleId!) : null
+                  );
+                  Navigator.of(context).pop();
                 },
+                child: const Text('Применить'),
               ),
             ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Отмена'),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(context).pop();
-              // TODO: Применить фильтры через провайдер
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Фильтры будут реализованы в следующих обновлениях')),
-              );
-            },
-            child: const Text('Применить'),
-          ),
-        ],
+          );
+        },
       ),
     );
   }
