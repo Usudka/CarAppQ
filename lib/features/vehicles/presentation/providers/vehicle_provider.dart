@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/cache_service.dart';
 import '../../data/models/vehicle.dart';
 import '../../data/repositories/vehicle_repository.dart';
 
@@ -30,6 +31,11 @@ class VehicleProvider extends ChangeNotifier {
   String _searchQuery = '';
   List<Vehicle> _filteredVehicles = [];
   String _sortBy = 'name'; // name, year, mileage, date
+  String _filterBy = 'all'; // all, recent, old, highMileage
+  int? _minYear;
+  int? _maxYear;
+  int? _maxMileage;
+  String? _fuelTypeFilter;
 
   VehicleProvider({VehicleRepository? repository})
       : _repository = repository ?? VehicleRepository() {
@@ -84,19 +90,38 @@ class VehicleProvider extends ChangeNotifier {
 
   // === ОСНОВНЫЕ МЕТОДЫ ===
 
-  /// Загрузка всех автомобилей из базы данных
+  /// Загрузка всех автомобилей из базы данных с кэшированием
   /// 
   /// Обновляет список автомобилей и уведомляет слушателей
-  Future<void> loadVehicles() async {
+  Future<void> loadVehicles({bool forceRefresh = false}) async {
     try {
-      _logger.i('Загрузка списка автомобилей');
+      _logger.i('Загрузка списка автомобилей (forceRefresh: $forceRefresh)');
       _setLoading(true);
       _clearError();
 
+      final cacheKey = CacheService.createListKey('vehicles');
+      
+      // Проверяем кэш, если не требуется принудительное обновление
+      if (!forceRefresh) {
+        final cachedVehicles = CacheService.instance.get<List<Vehicle>>(cacheKey);
+        if (cachedVehicles != null) {
+          _vehicles = cachedVehicles;
+          _applySortAndSearch();
+          _logger.i('Загружено ${_vehicles.length} автомобилей из кэша');
+          _setLoading(false);
+          return;
+        }
+      }
+
+      // Загружаем из базы данных
       _vehicles = await _repository.getAllVehicles();
+      
+      // Сохраняем в кэш
+      CacheService.instance.put(cacheKey, _vehicles, ttl: const Duration(minutes: 10));
+      
       _applySortAndSearch();
 
-      _logger.i('Загружено ${_vehicles.length} автомобилей');
+      _logger.i('Загружено ${_vehicles.length} автомобилей из базы данных');
     } catch (e) {
       _logger.e('Ошибка загрузки автомобилей: $e');
       _setError('Не удалось загрузить список автомобилей');
@@ -129,6 +154,9 @@ class VehicleProvider extends ChangeNotifier {
       
       _vehicles.insert(0, newVehicle); // Добавляем в начало списка
       _applySortAndSearch();
+      
+      // Очищаем кэш автомобилей
+      _invalidateVehiclesCache();
       
       _logger.i('Автомобиль добавлен с ID: $id');
       return true;
@@ -182,6 +210,9 @@ class VehicleProvider extends ChangeNotifier {
           _selectedVehicle = vehicle;
         }
         
+        // Очищаем кэш
+        _invalidateVehiclesCache();
+        
         _logger.i('Автомобиль обновлен: ${vehicle.fullName}');
         return true;
       } else {
@@ -217,6 +248,9 @@ class VehicleProvider extends ChangeNotifier {
         if (_selectedVehicle?.id == id) {
           _selectedVehicle = null;
         }
+        
+        // Очищаем кэш
+        _invalidateVehiclesCache();
         
         _logger.i('Автомобиль удален');
         return true;
@@ -310,11 +344,18 @@ class VehicleProvider extends ChangeNotifier {
       _filteredVehicles.clear();
     } else {
       final query = _searchQuery.toLowerCase();
-      _filteredVehicles = _vehicles.where((vehicle) {
+      List<Vehicle> vehiclesToFilter = List.from(_vehicles);
+      
+      // Применяем расширенную фильтрацию
+      vehiclesToFilter = _applyExtendedFilters(vehiclesToFilter);
+      
+      // Применяем поиск
+      _filteredVehicles = vehiclesToFilter.where((vehicle) {
         return vehicle.make.toLowerCase().contains(query) ||
                vehicle.model.toLowerCase().contains(query) ||
                (vehicle.licensePlate?.toLowerCase().contains(query) ?? false);
       }).toList();
+      
       _sortVehicles(_filteredVehicles);
     }
     notifyListeners();
@@ -440,7 +481,71 @@ class VehicleProvider extends ChangeNotifier {
 
   /// Обновление данных (pull to refresh)
   Future<void> refresh() async {
-    await loadVehicles();
+    await loadVehicles(forceRefresh: true);
+  }
+
+  /// Очистка кэша автомобилей
+  void _invalidateVehiclesCache() {
+    final cacheKey = CacheService.createListKey('vehicles');
+    CacheService.instance.remove(cacheKey);
+    _logger.d('Кэш автомобилей очищен');
+  }
+
+  // === МЕТОДЫ РАСШИРЕННОЙ ФИЛЬТРАЦИИ ===
+
+  /// Установка фильтра
+  void setFilter(String filterBy, {int? minYear, int? maxYear, int? maxMileage, String? fuelType}) {
+    _filterBy = filterBy;
+    _minYear = minYear;
+    _maxYear = maxYear;
+    _maxMileage = maxMileage;
+    _fuelTypeFilter = fuelType;
+    _applySortAndSearch();
+  }
+
+  /// Очистка фильтров
+  void clearFilters() {
+    _filterBy = 'all';
+    _minYear = null;
+    _maxYear = null;
+    _maxMileage = null;
+    _fuelTypeFilter = null;
+    _applySortAndSearch();
+  }
+
+  /// Применение расширенных фильтров
+  List<Vehicle> _applyExtendedFilters(List<Vehicle> vehicles) {
+    List<Vehicle> filtered = vehicles;
+
+    // Предустановленные фильтры
+    final currentYear = DateTime.now().year;
+    switch (_filterBy) {
+      case 'recent':
+        filtered = filtered.where((v) => currentYear - v.year < 5).toList();
+        break;
+      case 'old':
+        filtered = filtered.where((v) => currentYear - v.year > 10).toList();
+        break;
+      case 'highMileage':
+        filtered = filtered.where((v) => v.currentMileage > 100000).toList();
+        break;
+    }
+
+    // Пользовательские фильтры
+    if (_minYear != null) {
+      filtered = filtered.where((v) => v.year >= _minYear!).toList();
+    }
+    if (_maxYear != null) {
+      filtered = filtered.where((v) => v.year <= _maxYear!).toList();
+    }
+    if (_maxMileage != null) {
+      filtered = filtered.where((v) => v.currentMileage <= _maxMileage!).toList();
+    }
+    if (_fuelTypeFilter != null && _fuelTypeFilter!.isNotEmpty) {
+      filtered = filtered.where((v) => v.fuelType == _fuelTypeFilter).toList();
+    }
+
+    return filtered;
   }
 
   @override

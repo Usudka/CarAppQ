@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../providers/vehicle_provider.dart';
 import '../../data/models/vehicle.dart';
@@ -91,7 +92,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.blue,
+        backgroundColor: AppTheme.vehiclesColor,
         foregroundColor: Colors.white,
         title: Text(isEditing ? 'Редактировать автомобиль' : 'Добавить автомобиль'),
         actions: [
@@ -272,14 +273,26 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             const SizedBox(height: 16),
 
             // Цвет автомобиля
-            TextFormField(
-              controller: _colorController,
+            DropdownButtonFormField<String>(
+              value: _colorController.text.isEmpty ? null : _colorController.text,
               decoration: const InputDecoration(
                 labelText: 'Цвет',
-                hintText: 'Например: Белый, Черный, Серебристый',
                 prefixIcon: Icon(Icons.palette),
               ),
-              textCapitalization: TextCapitalization.words,
+              items: AppConstants.vehicleColors.map((color) {
+                return DropdownMenuItem(
+                  value: color,
+                  child: Text(color),
+                );
+              }).toList(),
+              onChanged: (value) {
+                if (value != null) {
+                  setState(() {
+                    _colorController.text = value;
+                  });
+                }
+              },
+              hint: const Text('Выберите цвет'),
             ),
             const SizedBox(height: 16),
 

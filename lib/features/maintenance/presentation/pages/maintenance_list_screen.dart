@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/routes/app_routes.dart';
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/utils/responsive_utils.dart';
 import '../providers/maintenance_provider.dart';
 import '../widgets/maintenance_record_card.dart';
 import 'add_edit_maintenance_screen.dart';
@@ -167,8 +169,11 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.green,
+        backgroundColor: AppTheme.maintenanceColor,
         foregroundColor: Colors.white,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: 0.2),
+        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
         title: _isSearchVisible
             ? TextField(
                 controller: _searchController,

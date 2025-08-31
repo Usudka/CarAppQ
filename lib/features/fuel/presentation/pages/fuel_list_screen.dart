@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../providers/fuel_provider.dart';
 import '../widgets/fuel_record_card.dart';
 import 'add_edit_fuel_screen.dart';
@@ -83,10 +86,70 @@ class _FuelListScreenState extends State<FuelListScreen> {
 
   /// Показать диалог фильтров
   void _showFilterDialog() {
-    // TODO: Реализовать диалог фильтрации
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Фильтры будут добавлены в следующих обновлениях'),
+    final provider = context.read<FuelProvider>();
+    String? selectedFuelType = provider.currentFilter.fuelType;
+    String? selectedStation = provider.currentFilter.station;
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Фильтры'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: selectedFuelType,
+                decoration: const InputDecoration(
+                  labelText: 'Тип топлива',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Все типы')),
+                  ...AppConstants.fuelTypes.map((type) => DropdownMenuItem(value: type, child: Text(type))),
+                ],
+                onChanged: (value) {
+                  selectedFuelType = value;
+                },
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: selectedStation,
+                decoration: const InputDecoration(
+                  labelText: 'АЗС',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Все АЗС')),
+                  // TODO: Заполнить списком популярных АЗС из провайдера
+                  const DropdownMenuItem(value: 'Лукойл', child: Text('Лукойл')),
+                  const DropdownMenuItem(value: 'Роснефть', child: Text('Роснефть')),
+                  const DropdownMenuItem(value: 'ТНК', child: Text('ТНК')),
+                  const DropdownMenuItem(value: 'Газпромнефть', child: Text('Газпромнефть')),
+                ],
+                onChanged: (value) {
+                  selectedStation = value;
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              // TODO: Применить фильтры через провайдер
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Фильтры будут реализованы в следующих обновлениях')),
+              );
+            },
+            child: const Text('Применить'),
+          ),
+        ],
       ),
     );
   }
@@ -130,8 +193,11 @@ class _FuelListScreenState extends State<FuelListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.purple,
+        backgroundColor: AppTheme.fuelColor,
         foregroundColor: Colors.white,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: 0.2),
+        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
         title: _isSearchVisible
             ? TextField(
                 controller: _searchController,
@@ -281,7 +347,7 @@ class _FuelListScreenState extends State<FuelListScreen> {
                       icon: const Icon(Icons.add),
                       label: const Text('Добавить заправку'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.purple,
+                        backgroundColor: AppTheme.fuelColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -306,9 +372,9 @@ class _FuelListScreenState extends State<FuelListScreen> {
                   padding: const EdgeInsets.all(16),
                   margin: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.purple.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.purple.shade200),
+                    color: AppTheme.fuelColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.fuelColor.withValues(alpha: 0.3)),
                   ),
                   child: Row(
                     children: [
@@ -398,7 +464,7 @@ class _FuelListScreenState extends State<FuelListScreen> {
             ),
           );
         },
-        backgroundColor: Colors.purple,
+        backgroundColor: AppTheme.fuelColor,
         child: const Icon(Icons.add),
       ),
     );

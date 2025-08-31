@@ -7,6 +7,8 @@ import '../../features/vehicles/presentation/pages/add_vehicle_screen.dart';
 import '../../features/vehicles/presentation/pages/vehicle_details_screen.dart';
 import '../../features/maintenance/presentation/pages/maintenance_list_screen.dart';
 import '../../features/maintenance/presentation/pages/add_edit_maintenance_screen.dart';
+import '../../features/analytics/presentation/pages/analytics_screen.dart';
+import '../../features/settings/presentation/pages/settings_screen.dart';
 
 /// Маршруты приложения CarAppQ
 /// 
@@ -32,31 +34,31 @@ class AppRoutes {
   /// Генерация маршрутов приложения
   /// 
   /// [settings] Настройки маршрута
-  /// Возвращает соответствующий виджет экрана
+  /// Возвращает соответствующий виджет экрана с анимацией
   static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
       case splash:
-        return MaterialPageRoute(
-          builder: (_) => const SplashScreen(),
-          settings: settings,
+        return createFadeRoute(
+          const SplashScreen(),
+          settings,
         );
 
       case home:
-        return MaterialPageRoute(
-          builder: (_) => const HomeScreen(),
-          settings: settings,
+        return createFadeRoute(
+          const HomeScreen(),
+          settings,
         );
 
       case vehicleList:
-        return MaterialPageRoute(
-          builder: (_) => const VehicleListScreen(),
-          settings: settings,
+        return createSlideRoute(
+          const VehicleListScreen(),
+          settings,
         );
 
       case addVehicle:
-        return MaterialPageRoute(
-          builder: (_) => const AddVehicleScreen(),
-          settings: settings,
+        return createScaleRoute(
+          const AddVehicleScreen(),
+          settings,
         );
 
       case editVehicle:
@@ -64,9 +66,9 @@ class AppRoutes {
         if (vehicleId == null) {
           return _errorRoute('Vehicle ID is required for editing');
         }
-        return MaterialPageRoute(
-          builder: (_) => AddVehicleScreen(vehicleId: vehicleId),
-          settings: settings,
+        return createScaleRoute(
+          AddVehicleScreen(vehicleId: vehicleId),
+          settings,
         );
 
       case vehicleDetails:
@@ -74,22 +76,22 @@ class AppRoutes {
         if (vehicleId == null) {
           return _errorRoute('Vehicle ID is required for details');
         }
-        return MaterialPageRoute(
-          builder: (_) => VehicleDetailsScreen(vehicleId: vehicleId),
-          settings: settings,
+        return createScaleRoute(
+          VehicleDetailsScreen(vehicleId: vehicleId),
+          settings,
         );
 
       case maintenance:
-        return MaterialPageRoute(
-          builder: (_) => const MaintenanceListScreen(),
-          settings: settings,
+        return createSlideRoute(
+          const MaintenanceListScreen(),
+          settings,
         );
 
       case addMaintenance:
         final vehicleId = settings.arguments as int?;
-        return MaterialPageRoute(
-          builder: (_) => AddEditMaintenanceScreen(vehicleId: vehicleId),
-          settings: settings,
+        return createSlideRoute(
+          AddEditMaintenanceScreen(vehicleId: vehicleId),
+          settings,
         );
 
       case fuel:
@@ -99,10 +101,16 @@ class AppRoutes {
         return _errorRoute('Add fuel feature is not yet implemented');
 
       case analytics:
-        return _errorRoute('Analytics feature is not yet implemented');
+        return createSlideRoute(
+          const AnalyticsScreen(),
+          settings,
+        );
 
       case AppRoutes.settings:
-        return _errorRoute('Settings feature is not yet implemented');
+        return createSlideRoute(
+          const SettingsScreen(),
+          settings,
+        );
 
       default:
         return _errorRoute('Route ${settings.name} not found');
@@ -148,6 +156,35 @@ class AppRoutes {
         return FadeTransition(
           opacity: animation,
           child: child,
+        );
+      },
+    );
+  }
+
+  /// Создание маршрута с анимацией масштабирования
+  /// 
+  /// [page] Виджет страницы
+  /// [settings] Настройки маршрута
+  static Route<dynamic> createScaleRoute(Widget page, RouteSettings settings) {
+    return PageRouteBuilder(
+      settings: settings,
+      pageBuilder: (context, animation, secondaryAnimation) => page,
+      transitionDuration: const Duration(milliseconds: 350),
+      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+        const begin = 0.8;
+        const end = 1.0;
+        const curve = Curves.easeOutBack;
+
+        var tween = Tween(begin: begin, end: end).chain(
+          CurveTween(curve: curve),
+        );
+
+        return ScaleTransition(
+          scale: animation.drive(tween),
+          child: FadeTransition(
+            opacity: animation,
+            child: child,
+          ),
         );
       },
     );

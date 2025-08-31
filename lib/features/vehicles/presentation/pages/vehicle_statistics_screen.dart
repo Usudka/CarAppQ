@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/constants/app_theme.dart';
 import '../providers/vehicle_provider.dart';
 import '../../data/models/vehicle.dart';
 
@@ -45,6 +46,8 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppTheme.vehiclesColor,
+        foregroundColor: Colors.white,
         title: const Text('Статистика автомобилей'),
         actions: [
           IconButton(

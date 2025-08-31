@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../shared/routes/app_routes.dart';
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/utils/responsive_utils.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
 import '../widgets/vehicle_card.dart';
@@ -148,33 +150,23 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
             children: [
               const Text('По возрасту:', style: TextStyle(fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              RadioListTile<String>(
-                title: const Text('Все'),
-                value: 'all',
-                groupValue: _currentFilter,
-                onChanged: (value) => _applyFilter(value!),
-                contentPadding: EdgeInsets.zero,
-              ),
-              RadioListTile<String>(
-                title: const Text('Новые (менее 5 лет)'),
-                value: 'recent',
-                groupValue: _currentFilter,
-                onChanged: (value) => _applyFilter(value!),
-                contentPadding: EdgeInsets.zero,
-              ),
-              RadioListTile<String>(
-                title: const Text('Старые (более 10 лет)'),
-                value: 'old',
-                groupValue: _currentFilter,
-                onChanged: (value) => _applyFilter(value!),
-                contentPadding: EdgeInsets.zero,
-              ),
-              RadioListTile<String>(
-                title: const Text('Большой пробег (>100,000 км)'),
-                value: 'highMileage',
-                groupValue: _currentFilter,
-                onChanged: (value) => _applyFilter(value!),
-                contentPadding: EdgeInsets.zero,
+              DropdownButtonFormField<String>(
+                value: _currentFilter,
+                decoration: const InputDecoration(
+                  labelText: 'Фильтр',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(value: 'all', child: Text('Все')),
+                  const DropdownMenuItem(value: 'recent', child: Text('Новые (менее 5 лет)')),
+                  const DropdownMenuItem(value: 'old', child: Text('Старые (более 10 лет)')),
+                  const DropdownMenuItem(value: 'highMileage', child: Text('Большой пробег (>100,000 км)')),
+                ],
+                onChanged: (value) {
+                  if (value != null) {
+                    _applyFilter(value);
+                  }
+                },
               ),
               const SizedBox(height: 16),
               const Text('Пользовательские фильтры:', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -238,6 +230,20 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
 
   /// Применить фильтр
   void _applyFilter(String filter) {
+    final provider = context.read<VehicleProvider>();
+    
+    // Применяем пользовательские фильтры
+    int? minYear = _minYearController.text.isNotEmpty ? int.tryParse(_minYearController.text) : null;
+    int? maxYear = _maxYearController.text.isNotEmpty ? int.tryParse(_maxYearController.text) : null;
+    int? maxMileage = _maxMileageController.text.isNotEmpty ? int.tryParse(_maxMileageController.text) : null;
+    
+    provider.setFilter(
+      filter,
+      minYear: minYear,
+      maxYear: maxYear,
+      maxMileage: maxMileage,
+    );
+    
     setState(() {
       _currentFilter = filter;
     });
@@ -245,8 +251,19 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
 
   /// Применить пользовательские фильтры
   void _applyCustomFilter() {
-    // Логика применения пользовательских фильтров
-    // Здесь можно добавить более сложную логику фильтрации
+    final provider = context.read<VehicleProvider>();
+    
+    int? minYear = _minYearController.text.isNotEmpty ? int.tryParse(_minYearController.text) : null;
+    int? maxYear = _maxYearController.text.isNotEmpty ? int.tryParse(_maxYearController.text) : null;
+    int? maxMileage = _maxMileageController.text.isNotEmpty ? int.tryParse(_maxMileageController.text) : null;
+    
+    provider.setFilter(
+      'custom',
+      minYear: minYear,
+      maxYear: maxYear,
+      maxMileage: maxMileage,
+    );
+    
     setState(() {
       _currentFilter = 'custom';
     });
@@ -470,8 +487,11 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: _isSelectionMode ? Colors.orange : Colors.blue,
+        backgroundColor: _isSelectionMode ? AppTheme.warningColor : AppTheme.vehiclesColor,
         foregroundColor: Colors.white,
+        elevation: 3,
+        shadowColor: Colors.black.withValues(alpha: 0.2),
+        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
         title: _isSearchVisible
             ? TextField(
                 controller: _searchController,
@@ -665,7 +685,7 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                       icon: const Icon(Icons.add),
                       label: const Text('Добавить автомобиль'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
+                        backgroundColor: AppTheme.vehiclesColor,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
@@ -839,46 +859,13 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
               
               // Список автомобилей
               Expanded(
-                child: RefreshIndicator(
-                  onRefresh: () => vehicleProvider.refresh(),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: vehicles.length,
-                    itemBuilder: (context, index) {
-                      final vehicle = vehicles[index];
-                      final isSelected = _selectedVehicleIds.contains(vehicle.id);
-                      
-                      return Container(
-                        decoration: _isSelectionMode && isSelected
-                            ? BoxDecoration(
-                                border: Border.all(color: Colors.orange, width: 2),
-                                borderRadius: BorderRadius.circular(12),
-                              )
-                            : null,
-                        child: VehicleCard(
-                          vehicle: vehicle,
-                          showActions: !_isSelectionMode,
-                          onTap: _isSelectionMode
-                              ? () => _toggleVehicleSelection(vehicle.id!)
-                              : () {
-                                  Navigator.of(context).pushNamed(
-                                    AppRoutes.vehicleDetails,
-                                    arguments: vehicle.id,
-                                  );
-                                },
-                          onEdit: _isSelectionMode
-                              ? null
-                              : () {
-                                  Navigator.of(context).pushNamed(
-                                    AppRoutes.editVehicle,
-                                    arguments: vehicle.id,
-                                  );
-                                },
-                          onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
-                        ),
-                      );
-                    },
-                  ),
+                child: ResponsiveBuilder(
+                  builder: (context, constraints) {
+                    return RefreshIndicator(
+                      onRefresh: () => vehicleProvider.refresh(),
+                      child: _buildVehiclesList(context, constraints, vehicles),
+                    );
+                  },
                 ),
               ),
             ],
@@ -892,6 +879,70 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
               backgroundColor: Colors.blue,
               child: const Icon(Icons.add),
             ),
+    );
+  }
+
+  /// Построение адаптивного списка/сетки автомобилей
+  Widget _buildVehiclesList(BuildContext context, ResponsiveConstraints constraints, List<Vehicle> vehicles) {
+    final padding = ResponsiveUtils.getAdaptivePadding(context);
+    
+    // На больших экранах используем сетку
+    if (constraints.isDesktop || (constraints.isTablet && constraints.isLandscape)) {
+      final crossAxisCount = constraints.isDesktop ? 3 : 2;
+      
+      return GridView.builder(
+        padding: padding,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: crossAxisCount,
+          childAspectRatio: constraints.isDesktop ? 1.3 : 1.2,
+          mainAxisSpacing: 16,
+          crossAxisSpacing: 16,
+        ),
+        itemCount: vehicles.length,
+        itemBuilder: (context, index) => _buildVehicleItem(vehicles[index]),
+      );
+    }
+    
+    // На маленьких экранах используем список
+    return ListView.builder(
+      padding: padding,
+      itemCount: vehicles.length,
+      itemBuilder: (context, index) => _buildVehicleItem(vehicles[index]),
+    );
+  }
+  
+  /// Построение элемента автомобиля
+  Widget _buildVehicleItem(Vehicle vehicle) {
+    final isSelected = _selectedVehicleIds.contains(vehicle.id);
+    
+    return Container(
+      decoration: _isSelectionMode && isSelected
+          ? BoxDecoration(
+              border: Border.all(color: Colors.orange, width: 2),
+              borderRadius: BorderRadius.circular(12),
+            )
+          : null,
+      child: VehicleCard(
+        vehicle: vehicle,
+        showActions: !_isSelectionMode,
+        onTap: _isSelectionMode
+            ? () => _toggleVehicleSelection(vehicle.id!)
+            : () {
+                Navigator.of(context).pushNamed(
+                  AppRoutes.vehicleDetails,
+                  arguments: vehicle.id,
+                );
+              },
+        onEdit: _isSelectionMode
+            ? null
+            : () {
+                Navigator.of(context).pushNamed(
+                  AppRoutes.editVehicle,
+                  arguments: vehicle.id,
+                );
+              },
+        onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
+      ),
     );
   }
 

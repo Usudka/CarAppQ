@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
@@ -111,6 +112,8 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: AppTheme.vehiclesColor,
+        foregroundColor: Colors.white,
         title: Text(_vehicle!.shortName),
         actions: [
           IconButton(
