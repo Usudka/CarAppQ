@@ -117,6 +117,25 @@ class TrendData {
   });
 }
 
+/// Данные эффективности автомобиля
+class VehicleEfficiencyData {
+  final String vehicleId;
+  final String vehicleName;
+  final double fuelEfficiency; // л/100км
+  final double maintenanceCostPerThousandKm; // ₽/1000км
+  final double totalCostPerThousandKm; // ₽/1000км
+  final int totalMileage;
+  
+  const VehicleEfficiencyData({
+    required this.vehicleId,
+    required this.vehicleName,
+    required this.fuelEfficiency,
+    required this.maintenanceCostPerThousandKm,
+    required this.totalCostPerThousandKm,
+    required this.totalMileage,
+  });
+}
+
 /// Период для аналитики
 enum AnalyticsPeriod {
   week,

@@ -16,6 +16,7 @@ import '../widgets/period_selector_widget.dart';
 import '../widgets/fuel_analytics_widget.dart';
 import '../widgets/maintenance_analytics_widget.dart';
 import '../widgets/trends_charts_widget.dart';
+import '../widgets/vehicle_efficiency_widget.dart'; // Добавлен импорт
 import '../../data/models/analytics_data.dart';
 
 /// Экран аналитики и статистики
@@ -144,7 +145,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               return _buildAnalyticsContent(
                 context, 
                 constraints, 
-                analyticsProvider.analyticsData!
+                analyticsProvider.analyticsData!,
+                context.read<VehicleProvider>().vehicles,
+                context.read<FuelProvider>().fuelRecords,
+                context.read<MaintenanceProvider>().records,
               );
             },
           ),
@@ -243,6 +247,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     BuildContext context, 
     ResponsiveConstraints constraints,
     AnalyticsData data,
+    List vehicles,
+    List fuelRecords,
+    List maintenanceRecords,
   ) {
     return Column(
       children: [
@@ -268,7 +275,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
               _buildTrendsTab(context, constraints, data),
               
               // Вкладка "Детали"
-              _buildDetailsTab(context, constraints, data),
+              _buildDetailsTab(context, constraints, data, vehicles, fuelRecords, maintenanceRecords),
             ],
           ),
         ),
@@ -348,6 +355,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     BuildContext context,
     ResponsiveConstraints constraints,
     AnalyticsData data,
+    List vehicles,
+    List fuelRecords,
+    List maintenanceRecords,
   ) {
     return RefreshIndicator(
       onRefresh: () => context.read<AnalyticsProvider>().refresh(),
@@ -360,6 +370,16 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             TrendsChartsWidget(
               data: data,
               period: _selectedPeriod,
+            ),
+            
+            const SizedBox(height: 24),
+            
+            // Эффективность автомобилей
+            VehicleEfficiencyWidget(
+              data: data,
+              vehicles: vehicles,
+              fuelRecords: fuelRecords,
+              maintenanceRecords: maintenanceRecords,
             ),
             
             const SizedBox(height: 24),
