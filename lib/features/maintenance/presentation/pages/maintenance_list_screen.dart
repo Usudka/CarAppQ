@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../core/services/export_service.dart';
 import '../providers/maintenance_provider.dart';
 import '../widgets/maintenance_record_card.dart';
 import 'add_edit_maintenance_screen.dart';
@@ -81,6 +82,12 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
         break;
       case 'statistics':
         _showStatistics();
+        break;
+      case 'export_pdf':
+        _exportData('pdf');
+        break;
+      case 'export_csv':
+        _exportData('csv');
         break;
     }
   }
@@ -165,6 +172,83 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
     );
   }
 
+  /// Экспорт данных
+  Future<void> _exportData(String format) async {
+    try {
+      final provider = context.read<MaintenanceProvider>();
+      final records = provider.getAllRecords();
+      
+      if (records.isEmpty) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Нет данных для экспорта'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+        }
+        return;
+      }
+      
+      // Показываем индикатор прогресса
+      if (mounted) {
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const AlertDialog(
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Экспорт данных...'),
+              ],
+            ),
+          ),
+        );
+      }
+      
+      // Выполняем экспорт
+      String filePath;
+      if (format == 'pdf') {
+        filePath = await ExportService.instance.exportMaintenanceRecordsToPdf(records);
+      } else {
+        filePath = await ExportService.instance.exportMaintenanceRecordsToCsv(records);
+      }
+      
+      // Закрываем индикатор прогресса
+      if (mounted) {
+        Navigator.of(context).pop();
+        
+        // Показываем результат
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Данные экспортированы в: $filePath'),
+            backgroundColor: Colors.green,
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      // Закрываем индикатор прогресса
+      if (mounted) {
+        Navigator.of(context).pop();
+        
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Ошибка экспорта: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -218,6 +302,23 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
                 child: ListTile(
                   leading: Icon(Icons.analytics),
                   title: Text('Статистика'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'export_pdf',
+                child: ListTile(
+                  leading: Icon(Icons.picture_as_pdf),
+                  title: Text('Экспорт в PDF'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'export_csv',
+                child: ListTile(
+                  leading: Icon(Icons.table_chart),
+                  title: Text('Экспорт в CSV'),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),

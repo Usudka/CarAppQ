@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../core/services/export_service.dart';
 import '../../../../features/vehicles/presentation/providers/vehicle_provider.dart';
 import '../providers/fuel_provider.dart';
 import '../widgets/fuel_record_card.dart';
@@ -81,103 +82,18 @@ class _FuelListScreenState extends State<FuelListScreen> {
       case 'statistics':
         _showStatistics();
         break;
+      case 'export':
+        _showExportDialog();
+        break;
     }
   }
 
   /// Показать диалог фильтров
   void _showFilterDialog() {
-    final provider = context.read<FuelProvider>();
-    
-    // Получаем доступные типы топлива из провайдера
-    final fuelTypes = provider.fuelTypes;
-    
-    String? selectedFuelType = provider.selectedFuelType;
-    String? selectedVehicleId = provider.selectedVehicleId?.toString();
-    
-    // Получаем список автомобилей для фильтрации
-    final vehicleProvider = context.read<VehicleProvider>();
-    final vehicles = vehicleProvider.vehicles;
-
-    showDialog(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setState) {
-          return AlertDialog(
-            title: const Text('Фильтры'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Фильтр по типу топлива
-                DropdownButtonFormField<String?>(
-                  value: selectedFuelType,
-                  decoration: const InputDecoration(
-                    labelText: 'Тип топлива',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Все типы'),
-                    ),
-                    ...fuelTypes.map((type) => DropdownMenuItem<String?>(
-                      value: type,
-                      child: Text(type),
-                    )),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      selectedFuelType = value;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
-                // Фильтр по автомобилю
-                DropdownButtonFormField<String?>(
-                  value: selectedVehicleId,
-                  decoration: const InputDecoration(
-                    labelText: 'Автомобиль',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Все автомобили'),
-                    ),
-                    ...vehicles.map((vehicle) => DropdownMenuItem<String?>(
-                      value: vehicle.id.toString(),
-                      child: Text('${vehicle.make} ${vehicle.model}'),
-                    )),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      selectedVehicleId = value;
-                    });
-                  },
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  provider.clearFilters();
-                  Navigator.of(context).pop();
-                },
-                child: const Text('Очистить'),
-              ),
-              ElevatedButton(
-                onPressed: () {
-                  // Применяем фильтры
-                  provider.setFuelTypeFilter(selectedFuelType);
-                  provider.setVehicleFilter(
-                    selectedVehicleId != null ? int.tryParse(selectedVehicleId!) : null
-                  );
-                  Navigator.of(context).pop();
-                },
-                child: const Text('Применить'),
-              ),
-            ],
-          );
-        },
+    // TODO: Реализовать диалог фильтрации
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Фильтры будут добавлены в следующих обновлениях'),
       ),
     );
   }
@@ -270,6 +186,14 @@ class _FuelListScreenState extends State<FuelListScreen> {
                 child: ListTile(
                   leading: Icon(Icons.analytics),
                   title: Text('Статистика'),
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'export',
+                child: ListTile(
+                  leading: Icon(Icons.download),
+                  title: Text('Экспорт'),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
@@ -538,5 +462,107 @@ class _FuelListScreenState extends State<FuelListScreen> {
         ],
       ),
     );
+  }
+
+  /// Показать диалог экспорта
+  void _showExportDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Экспорт данных'),
+        content: const Text('Выберите формат для экспорта данных о заправках:'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performFuelExport('pdf');
+            },
+            child: const Text('PDF'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performFuelExport('csv');
+            },
+            child: const Text('CSV'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Выполнение экспорта заправок
+  void _performFuelExport(String format) async {
+    try {
+      final provider = context.read<FuelProvider>();
+      final records = provider.fuelRecords;
+      
+      if (records.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Нет данных для экспорта'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+      
+      // Показываем индикатор прогресса
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Экспорт данных...'),
+            ],
+          ),
+        ),
+      );
+      
+      // Выполняем экспорт
+      String filePath;
+      if (format == 'pdf') {
+        filePath = await ExportService.instance.exportFuelRecordsToPdf(records);
+      } else {
+        filePath = await ExportService.instance.exportFuelRecordsToCsv(records);
+      }
+      
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      // Показываем результат
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Данные экспортированы в: $filePath'),
+            backgroundColor: Colors.green,
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка экспорта: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 }

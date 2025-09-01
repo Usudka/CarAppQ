@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../core/services/export_service.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
 import '../widgets/vehicle_card.dart';
@@ -370,11 +371,104 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
 
   /// Экспорт данных о автомобилях
   void _exportVehicleData() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Функция экспорта будет добавлена в следующих обновлениях'),
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Экспорт данных'),
+        content: const Text('Выберите формат для экспорта данных об автомобилях:'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Отмена'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performExport('pdf');
+            },
+            child: const Text('PDF'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performExport('csv');
+            },
+            child: const Text('CSV'),
+          ),
+        ],
       ),
     );
+  }
+
+  /// Выполнение экспорта
+  void _performExport(String format) async {
+    try {
+      final provider = context.read<VehicleProvider>();
+      final vehicles = provider.vehicles;
+      
+      if (vehicles.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Нет данных для экспорта'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+      
+      // Показываем индикатор прогресса
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Экспорт данных...'),
+            ],
+          ),
+        ),
+      );
+      
+      // Выполняем экспорт
+      String filePath;
+      if (format == 'pdf') {
+        filePath = await ExportService.instance.exportVehiclesToPdf(vehicles);
+      } else {
+        filePath = await ExportService.instance.exportVehiclesToCsv(vehicles);
+      }
+      
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      // Показываем результат
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Данные экспортированы в: $filePath'),
+            backgroundColor: Colors.green,
+            action: SnackBarAction(
+              label: 'OK',
+              onPressed: () {},
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Ошибка экспорта: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   /// Показать диалог массового добавления техобслуживания

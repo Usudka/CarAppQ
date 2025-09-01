@@ -251,6 +251,13 @@ class MaintenanceProvider extends ChangeNotifier {
     _clearError();
   }
 
+  /// Получить все записи техобслуживания
+  /// 
+  /// Возвращает список всех записей
+  List<MaintenanceRecord> getAllRecords() {
+    return _records;
+  }
+
   /// Получить запись техобслуживания по ID
   /// 
   /// [id] Уникальный идентификатор записи

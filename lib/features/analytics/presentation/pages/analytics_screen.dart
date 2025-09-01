@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../core/services/export_service.dart';
 import '../../../vehicles/presentation/providers/vehicle_provider.dart';
 import '../../../maintenance/presentation/providers/maintenance_provider.dart';
 import '../../../fuel/presentation/providers/fuel_provider.dart';
@@ -482,11 +483,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   void _handleMenuAction(String action) {
     switch (action) {
       case 'export':
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Функция экспорта будет добавлена'),
-          ),
-        );
+        _showExportDialog();
         break;
       case 'settings':
         ScaffoldMessenger.of(context).showSnackBar(
@@ -495,6 +492,100 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           ),
         );
         break;
+    }
+  }
+  
+  /// Показать диалог экспорта
+  void _showExportDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Экспорт аналитики'),
+        content: const Text('Выберите формат для экспорта аналитических данных'),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performAnalyticsExport('pdf');
+            },
+            child: const Text('PDF'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              _performAnalyticsExport('csv');
+            },
+            child: const Text('CSV'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Выполнение экспорта аналитики
+  void _performAnalyticsExport(String format) async {
+    try {
+      final provider = context.read<AnalyticsProvider>();
+      final data = provider.analyticsData;
+      
+      if (data == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Нет данных для экспорта'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+      
+      // Показываем индикатор прогресса
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const AlertDialog(
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('Экспорт данных аналитики...'),
+            ],
+          ),
+        ),
+      );
+      
+      // Выполняем экспорт
+      String filePath;
+      if (format == 'pdf') {
+        filePath = await ExportService.instance.exportAnalyticsToPdf(data);
+      } else {
+        filePath = await ExportService.instance.exportAnalyticsToCsv(data);
+      }
+      
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      // Показываем результат
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Данные аналитики экспортированы в: $filePath'),
+          backgroundColor: Colors.green,
+          action: SnackBarAction(
+            label: 'OK',
+            onPressed: () {},
+          ),
+        ),
+      );
+    } catch (e) {
+      // Закрываем индикатор прогресса
+      Navigator.of(context).pop();
+      
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Ошибка экспорта аналитики: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 }
