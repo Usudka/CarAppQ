@@ -7,6 +7,7 @@ import '../../../../shared/routes/app_routes.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
 import '../../../maintenance/presentation/pages/maintenance_list_screen.dart';
+import '../../../../core/utils/vin_validator.dart'; // Добавлен импорт VIN валидатора
 
 /// Экран детального просмотра автомобиля
 /// 
@@ -385,6 +386,18 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
             padding: const EdgeInsets.all(16),
             child: Column(
               children: [
+                if (_vehicle!.vin != null && _vehicle!.vin!.isNotEmpty) ...[
+                  _buildInfoRow(
+                    context,
+                    'VIN номер',
+                    _vehicle!.vin!,
+                    Icons.vpn_key,
+                  ),
+                  const Divider(),
+                  _buildVinInfoRow(context), // Добавлена информация о VIN
+                  const Divider(),
+                ],
+                
                 if (_vehicle!.color != null)
                   _buildInfoRow(
                     context,
@@ -394,7 +407,8 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                   ),
                 
                 if (_vehicle!.engineType != null) ...[
-                  if (_vehicle!.color != null) const Divider(),
+                  if (_vehicle!.color != null || _vehicle!.vin != null && _vehicle!.vin!.isNotEmpty) 
+                    const Divider(),
                   _buildInfoRow(
                     context,
                     'Тип двигателя',
@@ -404,7 +418,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                 ],
                 
                 if (_vehicle!.fuelType != null) ...[
-                  if (_vehicle!.color != null || _vehicle!.engineType != null) 
+                  if (_vehicle!.color != null || _vehicle!.engineType != null || _vehicle!.vin != null && _vehicle!.vin!.isNotEmpty)
                     const Divider(),
                   _buildInfoRow(
                     context,
@@ -415,7 +429,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                 ],
                 
                 if (_vehicle!.purchaseDate != null) ...[
-                  if (_vehicle!.color != null || _vehicle!.engineType != null || _vehicle!.fuelType != null)
+                  if (_vehicle!.color != null || _vehicle!.engineType != null || _vehicle!.fuelType != null || _vehicle!.vin != null && _vehicle!.vin!.isNotEmpty)
                     const Divider(),
                   _buildInfoRow(
                     context,
@@ -437,6 +451,126 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Построение информации о VIN номере
+  Widget _buildVinInfoRow(BuildContext context) {
+    bool isValid = VinValidator.isValid(_vehicle!.vin!);
+    
+    return Row(
+      children: [
+        Icon(
+          isValid ? Icons.check_circle : Icons.error,
+          color: isValid ? Colors.green : Colors.red,
+          size: 20,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Статус VIN',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey[600],
+                ),
+              ),
+              Text(
+                isValid ? 'Валидный' : 'Невалидный',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w500,
+                  color: isValid ? Colors.green : Colors.red,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (isValid) ...[
+          TextButton(
+            onPressed: () => _showVinDetails(context),
+            child: const Text('Детали'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  /// Показ деталей VIN номера
+  void _showVinDetails(BuildContext context) {
+    final vinInfo = VinValidator.decode(_vehicle!.vin!);
+    
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.vpn_key, size: 24),
+                const SizedBox(width: 12),
+                Text(
+                  'Информация о VIN',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            
+            if (vinInfo.containsKey('manufacturer'))
+              _buildVinDetailRow(context, 'Производитель', vinInfo['manufacturer'].toString()),
+            
+            if (vinInfo.containsKey('modelYear'))
+              _buildVinDetailRow(context, 'Год модели', vinInfo['modelYear'].toString()),
+            
+            if (vinInfo.containsKey('vehicleAttributes'))
+              _buildVinDetailRow(context, 'Атрибуты', vinInfo['vehicleAttributes'].toString()),
+            
+            if (vinInfo.containsKey('plantCode'))
+              _buildVinDetailRow(context, 'Код завода', vinInfo['plantCode'].toString()),
+            
+            const SizedBox(height: 16),
+            Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Закрыть'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Построение строки деталей VIN
+  Widget _buildVinDetailRow(BuildContext context, String title, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 120,
+            child: Text(
+              title,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Colors.grey[600],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

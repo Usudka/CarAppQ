@@ -3,13 +3,14 @@ import '../../../../core/constants/app_constants.dart';
 /// Модель данных автомобиля
 /// 
 /// Представляет информацию об автомобиле пользователя
-/// включая базовые характеристики и текущее состояние
+/// включая базые характеристики и текущее состояние
 class Vehicle {
   final int? id;
   final String make;
   final String model;
   final int year;
   final String? licensePlate;
+  final String? vin; // Добавлено поле VIN
   final int currentMileage;
   final DateTime? purchaseDate;
   final String? color;
@@ -24,6 +25,7 @@ class Vehicle {
     required this.model,
     required this.year,
     this.licensePlate,
+    this.vin, // Добавлено поле VIN
     this.currentMileage = 0,
     this.purchaseDate,
     this.color,
@@ -43,6 +45,7 @@ class Vehicle {
       model: map['model'] as String,
       year: map['year'] as int,
       licensePlate: map['license_plate'] as String?,
+      vin: map['vin'] as String?, // Добавлено поле VIN
       currentMileage: map['current_mileage'] as int? ?? 0,
       purchaseDate: map['purchase_date'] != null 
           ? DateTime.parse(map['purchase_date'] as String)
@@ -65,6 +68,7 @@ class Vehicle {
       'model': model,
       'year': year,
       'license_plate': licensePlate,
+      'vin': vin, // Добавлено поле VIN
       'current_mileage': currentMileage,
       'purchase_date': purchaseDate?.toIso8601String(),
       'color': color,
@@ -84,6 +88,7 @@ class Vehicle {
     String? model,
     int? year,
     String? licensePlate,
+    String? vin, // Добавлено поле VIN
     int? currentMileage,
     DateTime? purchaseDate,
     String? color,
@@ -98,6 +103,7 @@ class Vehicle {
       model: model ?? this.model,
       year: year ?? this.year,
       licensePlate: licensePlate ?? this.licensePlate,
+      vin: vin ?? this.vin, // Добавлено поле VIN
       currentMileage: currentMileage ?? this.currentMileage,
       purchaseDate: purchaseDate ?? this.purchaseDate,
       color: color ?? this.color,
@@ -171,6 +177,17 @@ class Vehicle {
       }
     }
 
+    // Проверка VIN номера
+    if (vin != null && vin!.isNotEmpty) {
+      if (vin!.length != 17) {
+        errors.add('VIN номер должен содержать 17 символов');
+      }
+      // Проверка на допустимые символы (латинские буквы и цифры)
+      if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(vin!)) {
+        errors.add('VIN номер содержит недопустимые символы (допустимы латинские буквы и цифры, кроме I, O, Q)');
+      }
+    }
+
     return errors;
   }
 
@@ -192,6 +209,7 @@ class Vehicle {
       year: year ?? 2020,
       currentMileage: mileage ?? 50000,
       licensePlate: 'А123БВ777',
+      vin: '1HGBH41JXMN109186', // Добавлено тестовое значение VIN
       color: 'Белый',
       engineType: '2.5L',
       fuelType: 'АИ-95',
@@ -209,6 +227,7 @@ class Vehicle {
       model: '',
       year: DateTime.now().year,
       currentMileage: 0,
+      vin: '', // Добавлено пустое значение VIN
       createdAt: now,
       updatedAt: now,
     );
@@ -259,6 +278,7 @@ class Vehicle {
         other.model == model &&
         other.year == year &&
         other.licensePlate == licensePlate &&
+        other.vin == vin && // Добавлено поле VIN
         other.currentMileage == currentMileage;
   }
 
@@ -270,6 +290,7 @@ class Vehicle {
       model,
       year,
       licensePlate,
+      vin, // Добавлено поле VIN
       currentMileage,
     );
   }

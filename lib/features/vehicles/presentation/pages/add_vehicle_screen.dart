@@ -7,6 +7,7 @@ import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../providers/vehicle_provider.dart';
 import '../../data/models/vehicle.dart';
+import '../widgets/searchable_dropdown.dart';
 
 /// Экран добавления/редактирования автомобиля
 /// 
@@ -27,14 +28,16 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   final _modelController = TextEditingController();
   final _yearController = TextEditingController();
   final _licensePlateController = TextEditingController();
+  final _vinController = TextEditingController(); // Добавлен контроллер для VIN
   final _mileageController = TextEditingController();
-  final _colorController = TextEditingController();
-  final _engineTypeController = TextEditingController();
-
+  
   String? _selectedFuelType;
+  String? _selectedMake;
+  String? _selectedModel;
   DateTime? _purchaseDate;
   Vehicle? _originalVehicle;
   bool _isLoading = true;
+  List<String> _modelsForSelectedMake = [];
 
   @override
   void initState() {
@@ -63,13 +66,25 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
 
   /// Заполнение формы данными автомобиля
   void _fillFormWithVehicleData(Vehicle vehicle) {
-    _makeController.text = vehicle.make;
-    _modelController.text = vehicle.model;
+    // Проверяем, есть ли марка в списке популярных
+    if (AppConstants.popularCarMakes.contains(vehicle.make)) {
+      _selectedMake = vehicle.make;
+    }
+    
+    // Обновляем список моделей для выбранной марки
+    if (_selectedMake != null && AppConstants.popularCarModels.containsKey(_selectedMake)) {
+      _modelsForSelectedMake = AppConstants.popularCarModels[_selectedMake]!;
+      
+      // Проверяем, есть ли модель в списке моделей для выбранной марки
+      if (_modelsForSelectedMake.contains(vehicle.model)) {
+        _selectedModel = vehicle.model;
+      }
+    }
+    
     _yearController.text = vehicle.year.toString();
     _licensePlateController.text = vehicle.licensePlate ?? '';
+    _vinController.text = vehicle.vin ?? ''; // Заполняем VIN поле
     _mileageController.text = vehicle.currentMileage.toString();
-    _colorController.text = vehicle.color ?? '';
-    _engineTypeController.text = vehicle.engineType ?? '';
     _selectedFuelType = vehicle.fuelType;
     _purchaseDate = vehicle.purchaseDate;
   }
@@ -80,9 +95,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     _modelController.dispose();
     _yearController.dispose();
     _licensePlateController.dispose();
+    _vinController.dispose(); // Освобождаем контроллер VIN
     _mileageController.dispose();
-    _colorController.dispose();
-    _engineTypeController.dispose();
     super.dispose();
   }
 
@@ -123,20 +137,25 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             const SizedBox(height: 16),
 
             // Марка автомобиля
-            TextFormField(
-              controller: _makeController,
-              decoration: const InputDecoration(
-                labelText: 'Марка *',
-                hintText: 'Например: Toyota, BMW, Lada',
-                prefixIcon: Icon(Icons.directions_car),
-              ),
-              textCapitalization: TextCapitalization.words,
+            SearchableDropdown<String>(
+              value: _selectedMake,
+              label: 'Марка *',
+              hint: 'Выберите марку автомобиля',
+              prefixIcon: const Icon(Icons.directions_car),
+              items: AppConstants.popularCarMakes,
+              itemToString: (item) => item,
+              onChanged: (value) {
+                setState(() {
+                  _selectedMake = value;
+                  _selectedModel = null;
+                  _modelsForSelectedMake = value != null && AppConstants.popularCarModels.containsKey(value)
+                      ? AppConstants.popularCarModels[value]!
+                      : [];
+                });
+              },
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
+                if (value == null || value.isEmpty) {
                   return 'Марка автомобиля обязательна';
-                }
-                if (value.trim().length < 2) {
-                  return 'Марка должна содержать минимум 2 символа';
                 }
                 return null;
               },
@@ -144,20 +163,23 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             const SizedBox(height: 16),
 
             // Модель автомобиля
-            TextFormField(
-              controller: _modelController,
-              decoration: const InputDecoration(
-                labelText: 'Модель *',
-                hintText: 'Например: Camry, X5, Granta',
-                prefixIcon: Icon(Icons.label),
-              ),
-              textCapitalization: TextCapitalization.words,
+            SearchableDropdown<String>(
+              value: _selectedModel,
+              label: 'Модель *',
+              hint: _selectedMake == null 
+                  ? 'Сначала выберите марку' 
+                  : 'Выберите модель автомобиля',
+              prefixIcon: const Icon(Icons.label),
+              items: _modelsForSelectedMake,
+              itemToString: (item) => item,
+              onChanged: (value) {
+                setState(() {
+                  _selectedModel = value;
+                });
+              },
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
+                if (value == null || value.isEmpty) {
                   return 'Модель автомобиля обязательна';
-                }
-                if (value.trim().length < 1) {
-                  return 'Модель должна содержать минимум 1 символ';
                 }
                 return null;
               },
@@ -171,6 +193,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 labelText: 'Год выпуска *',
                 hintText: 'Например: 2020',
                 prefixIcon: Icon(Icons.calendar_today),
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [
@@ -198,6 +222,35 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             _buildSectionHeader('Дополнительная информация'),
             const SizedBox(height: 16),
 
+            // VIN номер
+            TextFormField(
+              controller: _vinController,
+              decoration: const InputDecoration(
+                labelText: 'VIN номер',
+                hintText: '17-символьный VIN номер',
+                prefixIcon: Icon(Icons.vpn_key),
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              ),
+              textCapitalization: TextCapitalization.characters,
+              inputFormatters: [
+                LengthLimitingTextInputFormatter(17),
+              ],
+              validator: (value) {
+                if (value != null && value.isNotEmpty) {
+                  if (value.length != 17) {
+                    return 'VIN номер должен содержать 17 символов';
+                  }
+                  // Проверка на допустимые символы (латинские буквы и цифры)
+                  if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(value)) {
+                    return 'VIN номер содержит недопустимые символы (допустимы латинские буквы и цифры, кроме I, O, Q)';
+                  }
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 16),
+
             // Государственный номер
             TextFormField(
               controller: _licensePlateController,
@@ -205,6 +258,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 labelText: 'Государственный номер',
                 hintText: 'Например: А123БВ777',
                 prefixIcon: Icon(Icons.confirmation_number),
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
               textCapitalization: TextCapitalization.characters,
               validator: (value) {
@@ -226,6 +281,8 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 hintText: 'Например: 50000',
                 prefixIcon: Icon(Icons.speed),
                 suffixText: 'км',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [
@@ -249,59 +306,16 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
             ),
             const SizedBox(height: 16),
 
-            // Дата покупки
-            InkWell(
-              onTap: _selectPurchaseDate,
-              child: InputDecorator(
-                decoration: const InputDecoration(
-                  labelText: 'Дата покупки',
-                  prefixIcon: Icon(Icons.event),
-                  suffixIcon: Icon(Icons.calendar_today),
-                ),
-                child: Text(
-                  _purchaseDate != null
-                      ? '${_purchaseDate!.day.toString().padLeft(2, '0')}.${_purchaseDate!.month.toString().padLeft(2, '0')}.${_purchaseDate!.year}'
-                      : 'Выберите дату',
-                  style: TextStyle(
-                    color: _purchaseDate != null 
-                        ? Theme.of(context).textTheme.bodyLarge?.color
-                        : Theme.of(context).hintColor,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Цвет автомобиля
-            TextFormField(
-              controller: _colorController,
-              decoration: const InputDecoration(
-                labelText: 'Цвет',
-                hintText: 'Например: Белый, Черный, Серебристый',
-                prefixIcon: Icon(Icons.palette),
-              ),
-              textCapitalization: TextCapitalization.words,
-            ),
-            const SizedBox(height: 16),
-
-            // Тип двигателя
-            TextFormField(
-              controller: _engineTypeController,
-              decoration: const InputDecoration(
-                labelText: 'Тип двигателя',
-                hintText: 'Например: 2.0L, 1.6L Turbo',
-                prefixIcon: Icon(Icons.engineering),
-              ),
-            ),
-            const SizedBox(height: 16),
-
             // Тип топлива
             DropdownButtonFormField<String>(
               value: _selectedFuelType,
               decoration: const InputDecoration(
                 labelText: 'Тип топлива',
                 prefixIcon: Icon(Icons.local_gas_station),
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
+              isExpanded: true,
               items: AppConstants.fuelTypes.map((fuelType) {
                 return DropdownMenuItem(
                   value: fuelType,
@@ -374,25 +388,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     );
   }
 
-  /// Выбор даты покупки
-  Future<void> _selectPurchaseDate() async {
-    final DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: _purchaseDate ?? DateTime.now(),
-      firstDate: DateTime(1900),
-      lastDate: DateTime.now(),
-      helpText: 'Выберите дату покупки',
-      cancelText: 'Отмена',
-      confirmText: 'Выбрать',
-    );
-    
-    if (picked != null && picked != _purchaseDate) {
-      setState(() {
-        _purchaseDate = picked;
-      });
-    }
-  }
-
   /// Сохранение автомобиля
   Future<void> _saveVehicle() async {
     if (!_formKey.currentState!.validate()) {
@@ -405,22 +400,21 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     // Создание объекта автомобиля
     final vehicle = Vehicle(
       id: widget.vehicleId,
-      make: _makeController.text.trim(),
-      model: _modelController.text.trim(),
+      make: _selectedMake!,
+      model: _selectedModel!,
       year: int.parse(_yearController.text),
       licensePlate: _licensePlateController.text.trim().isNotEmpty
           ? _licensePlateController.text.trim()
+          : null,
+      vin: _vinController.text.trim().isNotEmpty // Добавлено VIN поле
+          ? _vinController.text.trim().toUpperCase()
           : null,
       currentMileage: _mileageController.text.isNotEmpty
           ? int.parse(_mileageController.text)
           : 0,
       purchaseDate: _purchaseDate,
-      color: _colorController.text.trim().isNotEmpty
-          ? _colorController.text.trim()
-          : null,
-      engineType: _engineTypeController.text.trim().isNotEmpty
-          ? _engineTypeController.text.trim()
-          : null,
+      color: null,
+      engineType: null,
       fuelType: _selectedFuelType,
       createdAt: _originalVehicle?.createdAt ?? now,
       updatedAt: now,

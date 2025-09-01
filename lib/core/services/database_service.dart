@@ -12,7 +12,7 @@ import '../constants/app_constants.dart';
 /// экземпляра подключения к базе данных
 class DatabaseService {
   static const String _databaseName = 'carappq.db';
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 4; // Обновлена версия базы данных
   
   static DatabaseService? _instance;
   static Database? _database;
@@ -65,6 +65,7 @@ class DatabaseService {
         model TEXT NOT NULL,
         year INTEGER NOT NULL,
         license_plate TEXT,
+        vin TEXT, // Добавлено поле VIN
         current_mileage INTEGER DEFAULT 0,
         purchase_date TEXT,
         color TEXT,
@@ -179,6 +180,13 @@ class DatabaseService {
       await db.execute('CREATE INDEX idx_fuel_vehicle_date ON fuel_records(vehicle_id, date)');
       
       _logger.i('Updated fuel_records table structure');
+    }
+    
+    // Миграция с версии 3 на 4 - добавление поля VIN
+    if (oldVersion < 4) {
+      // Добавляем поле vin в таблицу vehicles
+      await db.execute('ALTER TABLE vehicles ADD COLUMN vin TEXT');
+      _logger.i('Added vin column to vehicles table');
     }
   }
   
