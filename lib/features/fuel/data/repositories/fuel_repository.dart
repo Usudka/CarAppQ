@@ -1,5 +1,6 @@
 import 'package:logger/logger.dart';
 
+import '../../../../core/services/database_interface.dart';
 import '../../../../core/services/database_service.dart';
 import '../models/fuel_record.dart';
 
@@ -7,10 +8,10 @@ import '../models/fuel_record.dart';
 /// 
 /// Обеспечивает доступ к данным заправок в базе данных
 class FuelRepository {
-  final DatabaseService _databaseService;
+  final DatabaseInterface _databaseService;
   final Logger _logger = Logger();
 
-  FuelRepository({DatabaseService? databaseService})
+  FuelRepository({DatabaseInterface? databaseService})
       : _databaseService = databaseService ?? DatabaseService();
 
   /// Получение всех записей о заправках
@@ -205,46 +206,61 @@ class FuelRepository {
         whereArgs = [vehicleId];
       }
       
-      final List<Map<String, dynamic>> result = await db.rawQuery('''
+      // Общая статистика
+      final List<Map<String, dynamic>> totalResult = await db.rawQuery('''
         SELECT 
           COUNT(*) as total_records,
           SUM(liters) as total_liters,
-          SUM(total_cost) as total_cost,
-          AVG(price_per_liter) as avg_price_per_liter,
-          MIN(date) as first_date,
-          MAX(date) as last_date
-        FROM fuel_records 
+          SUM(total_cost) as total_cost
+        FROM fuel_records
         $whereClause
       ''', whereArgs);
-
-      if (result.isNotEmpty) {
-        final stats = result.first;
-        _logger.i('Статистика заправок получена');
-        
-        return {
-          'total_records': stats['total_records'] ?? 0,
-          'total_liters': (stats['total_liters'] ?? 0.0).toDouble(),
-          'total_cost': (stats['total_cost'] ?? 0.0).toDouble(),
-          'avg_price_per_liter': (stats['avg_price_per_liter'] ?? 0.0).toDouble(),
-          'first_date': stats['first_date'] != null 
-              ? DateTime.parse(stats['first_date']) 
-              : null,
-          'last_date': stats['last_date'] != null 
-              ? DateTime.parse(stats['last_date']) 
-              : null,
-        };
-      }
+      
+      // Средние значения
+      final List<Map<String, dynamic>> averageResult = await db.rawQuery('''
+        SELECT 
+          AVG(price_per_liter) as avg_price,
+          AVG(liters) as avg_liters
+        FROM fuel_records
+        $whereClause
+      ''', whereArgs);
       
       return {
-        'total_records': 0,
-        'total_liters': 0.0,
-        'total_cost': 0.0,
-        'avg_price_per_liter': 0.0,
-        'first_date': null,
-        'last_date': null,
+        'totalRecords': totalResult.first['total_records'] as int? ?? 0,
+        'totalLiters': totalResult.first['total_liters'] as double? ?? 0.0,
+        'totalCost': totalResult.first['total_cost'] as double? ?? 0.0,
+        'averagePrice': averageResult.first['avg_price'] as double? ?? 0.0,
+        'averageLiters': averageResult.first['avg_liters'] as double? ?? 0.0,
       };
     } catch (e) {
       _logger.e('Ошибка получения статистики заправок: $e');
+      rethrow;
+    }
+  }
+
+  /// Импорт записей о заправках из списка
+  /// 
+  /// [records] Список записей для импорта
+  /// Возвращает количество импортированных записей
+  Future<int> importFuelRecords(List<FuelRecord> records) async {
+    try {
+      _logger.i('Импорт ${records.length} записей о заправках');
+      
+      int importedCount = 0;
+      
+      for (final record in records) {
+        try {
+          await addFuelRecord(record);
+          importedCount++;
+        } catch (e) {
+          _logger.e('Ошибка импорта записи о заправке: $e');
+        }
+      }
+      
+      _logger.i('Импортировано $importedCount записей о заправках из ${records.length}');
+      return importedCount;
+    } catch (e) {
+      _logger.e('Ошибка импорта записей о заправках: $e');
       rethrow;
     }
   }

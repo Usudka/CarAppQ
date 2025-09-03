@@ -4,10 +4,15 @@ import 'package:intl/intl.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/routes/app_routes.dart';
+import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
 import '../../../maintenance/presentation/pages/maintenance_list_screen.dart';
-import '../../../../core/utils/vin_validator.dart'; // Добавлен импорт VIN валидатора
+import '../../../maintenance/presentation/providers/maintenance_provider.dart';
+import '../../../fuel/presentation/pages/fuel_list_screen.dart';
+import '../../../fuel/presentation/providers/fuel_provider.dart';
+import '../../../../core/utils/vin_validator.dart';
 
 /// Экран детального просмотра автомобиля
 /// 
@@ -28,6 +33,9 @@ class VehicleDetailsScreen extends StatefulWidget {
 class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
   Vehicle? _vehicle;
   bool _isLoading = true;
+  int _maintenanceCount = 0;
+  int _fuelCount = 0;
+  double _totalSpending = 0.0;
 
   @override
   void initState() {
@@ -47,6 +55,11 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
       // Загружаем данные автомобиля
       await vehicleProvider.loadVehicles();
       final vehicle = vehicleProvider.getVehicleById(widget.vehicleId);
+      
+      if (vehicle != null) {
+        // Загружаем статистику по обслуживанию и заправкам
+        await _loadVehicleStatistics(vehicle.id!);
+      }
       
       setState(() {
         _vehicle = vehicle;
@@ -68,12 +81,38 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
     }
   }
 
+  /// Загрузка статистики автомобиля
+  Future<void> _loadVehicleStatistics(int vehicleId) async {
+    try {
+      // Загружаем данные по техобслуживанию
+      final maintenanceProvider = context.read<MaintenanceProvider>();
+      await maintenanceProvider.loadMaintenanceRecords(vehicleId);
+      final maintenanceCount = maintenanceProvider.recordCount;
+      final maintenanceCost = maintenanceProvider.totalCost;
+      
+      // Загружаем данные по заправкам
+      final fuelProvider = context.read<FuelProvider>();
+      await fuelProvider.loadFuelRecords(vehicleId: vehicleId);
+      final fuelCount = fuelProvider.recordCount;
+      final fuelCost = fuelProvider.totalCost;
+      
+      setState(() {
+        _maintenanceCount = maintenanceCount;
+        _fuelCount = fuelCount;
+        _totalSpending = maintenanceCost + fuelCost;
+      });
+    } catch (e) {
+      // В случае ошибки статистика останется нулевой
+      debugPrint('Ошибка загрузки статистики: $e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Загрузка...'),
+        appBar: CustomAppBar(
+          title: 'Загрузка...',
         ),
         body: const Center(
           child: CircularProgressIndicator(),
@@ -83,8 +122,8 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
 
     if (_vehicle == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Автомобиль не найден'),
+        appBar: CustomAppBar(
+          title: 'Автомобиль не найден',
         ),
         body: Center(
           child: Column(
@@ -112,10 +151,9 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
+      appBar: CustomAppBar(
+        title: _vehicle!.shortName,
         backgroundColor: AppTheme.vehiclesColor,
-        foregroundColor: Colors.white,
-        title: Text(_vehicle!.shortName),
         actions: [
           IconButton(
             onPressed: () => _editVehicle(),
@@ -152,7 +190,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
               const PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
-                  leading: Icon(Icons.delete, color: Colors.red),
+                  leading: Icon(Icons.delete),
                   title: Text('Удалить'),
                   contentPadding: EdgeInsets.zero,
                 ),
@@ -340,7 +378,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                 _buildStatRow(
                   context,
                   'Записей техобслуживания',
-                  '0', // TODO: Получить из базы данных
+                  '$_maintenanceCount',
                   Icons.build,
                   Colors.orange,
                 ),
@@ -348,7 +386,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                 _buildStatRow(
                   context,
                   'Записей заправок',
-                  '0', // TODO: Получить из базы данных
+                  '$_fuelCount',
                   Icons.local_gas_station,
                   Colors.purple,
                 ),
@@ -356,7 +394,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                 _buildStatRow(
                   context,
                   'Общие расходы',
-                  '0 ₽', // TODO: Рассчитать из базы данных
+                  '${NumberFormat('#,###.##', 'ru').format(_totalSpending)} ₽',
                   Icons.attach_money,
                   Colors.green,
                 ),
@@ -394,7 +432,7 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
                     Icons.vpn_key,
                   ),
                   const Divider(),
-                  _buildVinInfoRow(context), // Добавлена информация о VIN
+                  _buildVinInfoRow(context),
                   const Divider(),
                 ],
                 
@@ -756,10 +794,10 @@ class _VehicleDetailsScreenState extends State<VehicleDetailsScreen> {
 
   /// Навигация к заправкам
   void _navigateToFuel() {
-    // TODO: Реализовать экран заправок
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Экран заправок будет добавлен в следующих версиях'),
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FuelListScreen(vehicleId: widget.vehicleId),
       ),
     );
   }

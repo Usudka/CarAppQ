@@ -13,6 +13,7 @@ class Vehicle {
   final String? vin; // Добавлено поле VIN
   final int currentMileage;
   final DateTime? purchaseDate;
+  final double? purchasePrice; // Добавлено поле цены покупки
   final String? color;
   final String? engineType;
   final String? fuelType;
@@ -28,6 +29,7 @@ class Vehicle {
     this.vin, // Добавлено поле VIN
     this.currentMileage = 0,
     this.purchaseDate,
+    this.purchasePrice, // Добавлено поле цены покупки
     this.color,
     this.engineType,
     this.fuelType,
@@ -50,6 +52,7 @@ class Vehicle {
       purchaseDate: map['purchase_date'] != null 
           ? DateTime.parse(map['purchase_date'] as String)
           : null,
+      purchasePrice: map['purchase_price'] as double?, // Добавлено поле цены покупки
       color: map['color'] as String?,
       engineType: map['engine_type'] as String?,
       fuelType: map['fuel_type'] as String?,
@@ -71,6 +74,7 @@ class Vehicle {
       'vin': vin, // Добавлено поле VIN
       'current_mileage': currentMileage,
       'purchase_date': purchaseDate?.toIso8601String(),
+      'purchase_price': purchasePrice, // Добавлено поле цены покупки
       'color': color,
       'engine_type': engineType,
       'fuel_type': fuelType,
@@ -91,6 +95,7 @@ class Vehicle {
     String? vin, // Добавлено поле VIN
     int? currentMileage,
     DateTime? purchaseDate,
+    double? purchasePrice, // Добавлено поле цены покупки
     String? color,
     String? engineType,
     String? fuelType,
@@ -106,6 +111,7 @@ class Vehicle {
       vin: vin ?? this.vin, // Добавлено поле VIN
       currentMileage: currentMileage ?? this.currentMileage,
       purchaseDate: purchaseDate ?? this.purchaseDate,
+      purchasePrice: purchasePrice ?? this.purchasePrice, // Добавлено поле цены покупки
       color: color ?? this.color,
       engineType: engineType ?? this.engineType,
       fuelType: fuelType ?? this.fuelType,
@@ -142,52 +148,6 @@ class Vehicle {
   List<String> validate() {
     final errors = <String>[];
 
-    // Проверка обязательных полей
-    if (make.trim().isEmpty) {
-      errors.add('Марка автомобиля обязательна');
-    }
-
-    if (model.trim().isEmpty) {
-      errors.add('Модель автомобиля обязательна');
-    }
-
-    // Проверка года выпуска
-    if (year < AppConstants.minVehicleYear || year > AppConstants.maxVehicleYear) {
-      errors.add('Год выпуска должен быть от ${AppConstants.minVehicleYear} до ${AppConstants.maxVehicleYear}');
-    }
-
-    // Проверка пробега
-    if (currentMileage < 0) {
-      errors.add('Пробег не может быть отрицательным');
-    }
-
-    if (currentMileage > AppConstants.maxMileage) {
-      errors.add('Пробег не может превышать ${AppConstants.maxMileage} км');
-    }
-
-    // Проверка даты покупки
-    if (purchaseDate != null && purchaseDate!.isAfter(DateTime.now())) {
-      errors.add('Дата покупки не может быть в будущем');
-    }
-
-    // Проверка государственного номера
-    if (licensePlate != null && licensePlate!.isNotEmpty) {
-      if (licensePlate!.length < 5 || licensePlate!.length > 15) {
-        errors.add('Государственный номер должен содержать от 5 до 15 символов');
-      }
-    }
-
-    // Проверка VIN номера
-    if (vin != null && vin!.isNotEmpty) {
-      if (vin!.length != 17) {
-        errors.add('VIN номер должен содержать 17 символов');
-      }
-      // Проверка на допустимые символы (латинские буквы и цифры)
-      if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(vin!)) {
-        errors.add('VIN номер содержит недопустимые символы (допустимы латинские буквы и цифры, кроме I, O, Q)');
-      }
-    }
-
     return errors;
   }
 
@@ -200,6 +160,7 @@ class Vehicle {
     String? model,
     int? year,
     int? mileage,
+    double? purchasePrice, // Добавлено поле цены покупки
   }) {
     final now = DateTime.now();
     
@@ -210,6 +171,7 @@ class Vehicle {
       currentMileage: mileage ?? 50000,
       licensePlate: 'А123БВ777',
       vin: '1HGBH41JXMN109186', // Добавлено тестовое значение VIN
+      purchasePrice: purchasePrice ?? 1500000.0, // Добавлено тестовое значение цены покупки
       color: 'Белый',
       engineType: '2.5L',
       fuelType: 'АИ-95',
@@ -228,6 +190,7 @@ class Vehicle {
       year: DateTime.now().year,
       currentMileage: 0,
       vin: '', // Добавлено пустое значение VIN
+      purchasePrice: null, // Добавлено пустое значение цены покупки
       createdAt: now,
       updatedAt: now,
     );

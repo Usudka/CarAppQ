@@ -1,43 +1,15 @@
 import 'package:logger/logger.dart';
 
-import '../../features/maintenance/data/models/maintenance_record.dart';
-import '../../features/maintenance/data/repositories/maintenance_repository.dart';
-import '../../features/vehicles/data/models/vehicle.dart';
-import '../../features/vehicles/data/repositories/vehicle_repository.dart';
-import '../../features/settings/data/services/settings_service.dart';
+import '../constants/app_constants.dart';
 import 'database_service.dart';
 import 'notification_service.dart';
+import '../../features/settings/data/services/settings_service.dart';
+import '../../features/maintenance/data/repositories/maintenance_repository.dart';
+import '../../features/maintenance/data/models/maintenance_record.dart';
+import '../../features/maintenance/data/models/maintenance_reminder.dart';
+import '../../features/vehicles/data/repositories/vehicle_repository.dart';
+import '../../features/vehicles/data/models/vehicle.dart';
 
-/// Модель напоминания о техобслуживании
-class MaintenanceReminder {
-  final int vehicleId;
-  final String vehicleName;
-  final String serviceType;
-  final DateTime lastServiceDate;
-  final int intervalDays;
-  final int? intervalKm;
-  final int currentKm;
-  final bool isOverdue;
-  final int daysUntilDue;
-  final int? kmUntilDue;
-
-  const MaintenanceReminder({
-    required this.vehicleId,
-    required this.vehicleName,
-    required this.serviceType,
-    required this.lastServiceDate,
-    required this.intervalDays,
-    this.intervalKm,
-    required this.currentKm,
-    required this.isOverdue,
-    required this.daysUntilDue,
-    this.kmUntilDue,
-  });
-}
-
-/// Сервис для управления напоминаниями о техобслуживании
-/// 
-/// Проверяет сроки техобслуживания и отправляет уведомления
 class MaintenanceReminderService {
   static final MaintenanceReminderService _instance = MaintenanceReminderService._internal();
   final Logger _logger = Logger();
@@ -46,8 +18,8 @@ class MaintenanceReminderService {
   late final VehicleRepository _vehicleRepository;
   
   MaintenanceReminderService._internal() {
-    _maintenanceRepository = MaintenanceRepository(DatabaseService.instance);
-    _vehicleRepository = VehicleRepository(databaseService: DatabaseService.instance);
+    _maintenanceRepository = MaintenanceRepository(DatabaseService());
+    _vehicleRepository = VehicleRepository(databaseService: DatabaseService());
   }
   
   /// Получение единственного экземпляра сервиса

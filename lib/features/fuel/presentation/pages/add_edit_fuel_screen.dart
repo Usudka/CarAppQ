@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../data/models/fuel_record.dart';
 import '../providers/fuel_provider.dart';
 import '../../../vehicles/presentation/providers/vehicle_provider.dart';
@@ -200,10 +202,9 @@ class _AddEditFuelScreenState extends State<AddEditFuelScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.purple,
-        foregroundColor: Colors.white,
-        title: Text(_isEditing ? 'Редактировать заправку' : 'Добавить заправку'),
+      appBar: CustomAppBar(
+        title: _isEditing ? 'Редактировать заправку' : 'Добавить заправку',
+        backgroundColor: AppTheme.fuelColor,
         actions: [
           TextButton(
             onPressed: _saveRecord,

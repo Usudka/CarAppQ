@@ -1,7 +1,9 @@
 name: carappq
 description: A Flutter-based car organizer application for Android that helps users manage vehicle maintenance, track fuel consumption, and receive intelligent reminders.
-
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+# Developer information
+author: evgenLo
 
 version: 1.0.0+1
 
@@ -49,6 +51,9 @@ dev_dependencies:
   flutter_lints: ^3.0.1
   build_runner: ^2.4.7
   mockito: ^5.4.4
+  sqflite_common_ffi: ^2.3.0
+  integration_test:
+    sdk: flutter
 
 flutter:
   uses-material-design: true

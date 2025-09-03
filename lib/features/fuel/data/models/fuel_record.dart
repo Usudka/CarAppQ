@@ -181,4 +181,42 @@ class FuelRecord {
       pricePerLiter.hashCode ^
       totalCost.hashCode;
   }
+
+  /// Создание тестовой записи (для разработки)
+  factory FuelRecord.test() {
+    final now = DateTime.now();
+    
+    return FuelRecord(
+      vehicleId: 1,
+      date: now.subtract(const Duration(days: 5)),
+      odometer: 50000,
+      liters: 40.0,
+      pricePerLiter: 50.0,
+      totalCost: 2000.0,
+      fuelType: 'АИ-95',
+      station: 'Лукойл',
+      location: 'Москва',
+      fullTank: true,
+      notes: 'Полный бак',
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  /// Создание пустой записи (для форм)
+  factory FuelRecord.empty() {
+    final now = DateTime.now();
+    
+    return FuelRecord(
+      vehicleId: 0,
+      date: now,
+      odometer: 0,
+      liters: 0.0,
+      pricePerLiter: 0.0,
+      totalCost: 0.0,
+      fullTank: true,
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
 }

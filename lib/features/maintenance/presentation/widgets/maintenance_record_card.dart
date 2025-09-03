@@ -84,7 +84,7 @@ class MaintenanceRecordCard extends StatelessWidget {
                       const PopupMenuItem(
                         value: 'delete',
                         child: ListTile(
-                          leading: Icon(Icons.delete, color: Colors.red),
+                          leading: Icon(Icons.delete),
                           title: Text('Удалить'),
                           contentPadding: EdgeInsets.zero,
                         ),

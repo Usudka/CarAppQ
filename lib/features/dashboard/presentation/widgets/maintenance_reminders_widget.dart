@@ -5,6 +5,7 @@ import 'package:material_design_icons_flutter/material_design_icons_flutter.dart
 import '../../../../core/services/maintenance_reminder_service.dart';
 import '../../../../features/vehicles/presentation/providers/vehicle_provider.dart';
 import '../../../../shared/constants/app_theme.dart';
+import '../../../../features/maintenance/data/models/maintenance_reminder.dart';
 
 /// Виджет для отображения напоминаний о техобслуживании на главном экране
 class MaintenanceRemindersWidget extends StatefulWidget {
@@ -199,23 +200,39 @@ class _MaintenanceRemindersWidgetState extends State<MaintenanceRemindersWidget>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Заголовок напоминания
+          // Название автомобиля и тип обслуживания
+          Text(
+            '${reminder.vehicleName} - ${reminder.serviceType}',
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 8),
+          
+          // Статус и дата последнего обслуживания
           Row(
             children: [
-              Icon(
-                isOverdue ? MdiIcons.alertCircle : MdiIcons.calendarClock,
-                size: 20,
-                color: isOverdue ? AppTheme.errorColor : Theme.of(context).colorScheme.primary,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: isOverdue ? AppTheme.errorColor : AppTheme.successColor,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  reminder.statusText,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${reminder.vehicleName} - ${reminder.serviceType}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              Text(
+                'Последнее: ${reminder.lastServiceDate.day}.${reminder.lastServiceDate.month}.${reminder.lastServiceDate.year}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey,
                 ),
               ),
             ],
@@ -223,64 +240,18 @@ class _MaintenanceRemindersWidgetState extends State<MaintenanceRemindersWidget>
           const SizedBox(height: 8),
           
           // Информация о сроках
-          if (isOverdue)
+          if (daysUntilDue != 0 || kmUntilDue != null)
             Text(
-              'Просрочено на ${-daysUntilDue} дней',
+              isOverdue 
+                  ? 'Просрочено на ${-daysUntilDue} дней${kmUntilDue != null ? ', ${-kmUntilDue!} км' : ''}'
+                  : 'Осталось: $daysUntilDue дней${kmUntilDue != null ? ', ${kmUntilDue!} км' : ''}',
               style: TextStyle(
-                color: AppTheme.errorColor,
-                fontWeight: FontWeight.w500,
-              ),
-            )
-          else if (daysUntilDue == 0)
-            const Text(
-              'Сегодня день ТО!',
-              style: TextStyle(
-                color: Colors.orange,
-                fontWeight: FontWeight.w500,
-              ),
-            )
-          else
-            Text(
-              'Осталось $daysUntilDue дней',
-              style: const TextStyle(
-                color: Colors.blue,
-                fontWeight: FontWeight.w500,
+                color: isOverdue ? AppTheme.errorColor : AppTheme.warningColor,
+                fontSize: 14,
               ),
             ),
-          
-          // Информация о пробеге (если доступна)
-          if (kmUntilDue != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                kmUntilDue > 0 
-                    ? 'Осталось $kmUntilDue км' 
-                    : 'Пробег превышен на ${-kmUntilDue} км',
-                style: TextStyle(
-                  color: kmUntilDue > 0 ? Colors.green : AppTheme.errorColor,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          
-          // Последнее обслуживание
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              'Последнее: ${_formatDate(reminder.lastServiceDate)}',
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.grey,
-              ),
-            ),
-          ),
         ],
       ),
     );
-  }
-
-  /// Форматирование даты для отображения
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}.${date.month.toString().padLeft(2, '0')}.${date.year}';
   }
 }

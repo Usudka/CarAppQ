@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../providers/settings_provider.dart';
 import '../pages/settings_screen.dart';
 
@@ -54,10 +56,9 @@ class SettingsTab extends StatelessWidget {
         }
 
         return Scaffold(
-          appBar: AppBar(
-            backgroundColor: Colors.grey,
-            foregroundColor: Colors.white,
-            title: const Text('Быстрые настройки'),
+          appBar: CustomAppBar(
+            title: 'Быстрые настройки',
+            backgroundColor: AppTheme.settingsColor,
             actions: [
               IconButton(
                 icon: const Icon(Icons.settings),

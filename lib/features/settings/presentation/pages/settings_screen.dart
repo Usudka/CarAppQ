@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../providers/settings_provider.dart';
 import 'about_screen.dart';
 
@@ -21,14 +22,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppTheme.settingsColor,
-        foregroundColor: Colors.white,
-        title: const Text('Настройки'),
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
+      appBar: CustomAppBar(
+        title: 'Настройки',
+        backgroundColor: AppTheme.primaryColor,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.info_outline),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const AboutScreen(),
+                ),
+              );
+            },
+            tooltip: 'О приложении',
+          ),
           PopupMenuButton<String>(
             onSelected: _handleMenuAction,
             itemBuilder: (context) => [
@@ -36,24 +44,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 value: 'export',
                 child: ListTile(
                   leading: Icon(Icons.download),
-                  title: Text('Экспорт настроек'),
-                  contentPadding: EdgeInsets.zero,
-                ),
-              ),
-              const PopupMenuItem(
-                value: 'import',
-                child: ListTile(
-                  leading: Icon(Icons.upload),
-                  title: Text('Импорт настроек'),
+                  title: Text('Экспорт данных'),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
               const PopupMenuDivider(),
               const PopupMenuItem(
-                value: 'reset',
+                value: 'about',
                 child: ListTile(
-                  leading: Icon(Icons.restore, color: Colors.red),
-                  title: Text('Сбросить настройки', style: TextStyle(color: Colors.red)),
+                  leading: Icon(Icons.info),
+                  title: Text('О приложении'),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),

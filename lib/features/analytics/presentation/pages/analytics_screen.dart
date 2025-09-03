@@ -4,10 +4,14 @@ import 'package:intl/intl.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../../../core/services/export_service.dart';
 import '../../../vehicles/presentation/providers/vehicle_provider.dart';
 import '../../../maintenance/presentation/providers/maintenance_provider.dart';
 import '../../../fuel/presentation/providers/fuel_provider.dart';
+import '../../../vehicles/data/models/vehicle.dart';
+import '../../../fuel/data/models/fuel_record.dart';
+import '../../../maintenance/data/models/maintenance_record.dart';
 import '../providers/analytics_provider.dart';
 import '../widgets/stats_overview_widget.dart';
 import '../widgets/financial_overview_widget.dart';
@@ -16,7 +20,9 @@ import '../widgets/period_selector_widget.dart';
 import '../widgets/fuel_analytics_widget.dart';
 import '../widgets/maintenance_analytics_widget.dart';
 import '../widgets/trends_charts_widget.dart';
-import '../widgets/vehicle_efficiency_widget.dart'; // Добавлен импорт
+import '../widgets/vehicle_efficiency_widget.dart';
+import '../widgets/period_reports_widget.dart';
+import '../widgets/forecast_widget.dart';
 import '../../data/models/analytics_data.dart';
 
 /// Экран аналитики и статистики
@@ -37,7 +43,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 5, vsync: this); // Изменено с 4 на 5
     
     // Инициализируем провайдер аналитики
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -70,13 +76,9 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     return ResponsiveBuilder(
       builder: (context, constraints) {
         return Scaffold(
-          appBar: AppBar(
+          appBar: CustomAppBar(
+            title: 'Аналитика',
             backgroundColor: AppTheme.infoColor,
-            foregroundColor: Colors.white,
-            title: const Text('Аналитика'),
-            elevation: 3,
-            shadowColor: Colors.black.withOpacity(0.2),
-            toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
             actions: [
               IconButton(
                 icon: const Icon(Icons.refresh),
@@ -84,6 +86,18 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                   context.read<AnalyticsProvider>().refresh();
                 },
                 tooltip: 'Обновить данные',
+              ),
+              IconButton(
+                icon: const Icon(Icons.share),
+                onPressed: () {
+                  // TODO: Реализовать функцию обмена аналитикой
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Функция обмена будет добавлена в следующих версиях'),
+                    ),
+                  );
+                },
+                tooltip: 'Поделиться',
               ),
               PopupMenuButton<String>(
                 onSelected: _handleMenuAction,
@@ -107,26 +121,6 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
                 ],
               ),
             ],
-            bottom: TabBar(
-              controller: _tabController,
-              indicatorColor: Colors.white,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white70,
-              tabs: const [
-                Tab(
-                  icon: Icon(Icons.dashboard),
-                  text: 'Обзор',
-                ),
-                Tab(
-                  icon: Icon(Icons.trending_up),
-                  text: 'Тренды',
-                ),
-                Tab(
-                  icon: Icon(Icons.pie_chart),
-                  text: 'Детали',
-                ),
-              ],
-            ),
           ),
           body: Consumer<AnalyticsProvider>(
             builder: (context, analyticsProvider, child) {
@@ -242,14 +236,14 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     );
   }
   
-  /// Основной контент аналитики
+  /// Содержимое аналитики
   Widget _buildAnalyticsContent(
-    BuildContext context, 
+    BuildContext context,
     ResponsiveConstraints constraints,
     AnalyticsData data,
-    List vehicles,
-    List fuelRecords,
-    List maintenanceRecords,
+    List<Vehicle> vehicles,
+    List<FuelRecord> fuelRecords,
+    List<MaintenanceRecord> maintenanceRecords,
   ) {
     return Column(
       children: [
@@ -263,19 +257,25 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
           },
         ),
         
-        // Основной контент с вкладками
+        // Вкладки аналитики
         Expanded(
           child: TabBarView(
             controller: _tabController,
             children: [
-              // Вкладка "Обзор"
+              // Вкладка обзора
               _buildOverviewTab(context, constraints, data),
               
-              // Вкладка "Тренды"
+              // Вкладка трендов
               _buildTrendsTab(context, constraints, data),
               
-              // Вкладка "Детали"
-              _buildDetailsTab(context, constraints, data, vehicles, fuelRecords, maintenanceRecords),
+              // Вкладка деталей
+              _buildDetailsTab(context, constraints, data, vehicles),
+              
+              // Вкладка отчетов по периодам (новая)
+              _buildReportsTab(context, constraints, vehicles, fuelRecords, maintenanceRecords),
+              
+              // Вкладка прогнозирования (новая)
+              _buildForecastTab(context, constraints, data),
             ],
           ),
         ),
@@ -355,9 +355,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
     BuildContext context,
     ResponsiveConstraints constraints,
     AnalyticsData data,
-    List vehicles,
-    List fuelRecords,
-    List maintenanceRecords,
+    List<Vehicle> vehicles,
   ) {
     return RefreshIndicator(
       onRefresh: () => context.read<AnalyticsProvider>().refresh(),
@@ -378,8 +376,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             VehicleEfficiencyWidget(
               data: data,
               vehicles: vehicles,
-              fuelRecords: fuelRecords,
-              maintenanceRecords: maintenanceRecords,
+              fuelRecords: [],
+              maintenanceRecords: [],
             ),
             
             const SizedBox(height: 24),
@@ -495,6 +493,45 @@ class _AnalyticsScreenState extends State<AnalyticsScreen>
             style: const TextStyle(fontWeight: FontWeight.w500),
           ),
         ],
+      ),
+    );
+  }
+  
+  /// Вкладка отчетов по периодам (новая)
+  Widget _buildReportsTab(
+    BuildContext context,
+    ResponsiveConstraints constraints,
+    List<Vehicle> vehicles,
+    List<FuelRecord> fuelRecords,
+    List<MaintenanceRecord> maintenanceRecords,
+  ) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: PeriodReportsWidget(
+        vehicles: vehicles,
+        fuelRecords: fuelRecords,
+        maintenanceRecords: maintenanceRecords,
+        period: _selectedPeriod,
+      ),
+    );
+  }
+  
+  /// Вкладка прогнозирования (новая)
+  Widget _buildForecastTab(
+    BuildContext context,
+    ResponsiveConstraints constraints,
+    AnalyticsData data,
+  ) {
+    return RefreshIndicator(
+      onRefresh: () => context.read<AnalyticsProvider>().refresh(),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: ResponsiveUtils.getAdaptivePadding(context),
+        child: Column(
+          children: [
+            ForecastWidget(data: data),
+          ],
+        ),
       ),
     );
   }

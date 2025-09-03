@@ -7,8 +7,11 @@ import '../../features/vehicles/presentation/pages/add_vehicle_screen.dart';
 import '../../features/vehicles/presentation/pages/vehicle_details_screen.dart';
 import '../../features/maintenance/presentation/pages/maintenance_list_screen.dart';
 import '../../features/maintenance/presentation/pages/add_edit_maintenance_screen.dart';
+import '../../features/fuel/presentation/pages/fuel_list_screen.dart';
+import '../../features/fuel/presentation/pages/add_edit_fuel_screen.dart';
 import '../../features/analytics/presentation/pages/analytics_screen.dart';
 import '../../features/settings/presentation/pages/settings_screen.dart';
+import '../widgets/custom_app_bar.dart';
 
 /// Маршруты приложения CarAppQ
 /// 
@@ -95,10 +98,17 @@ class AppRoutes {
         );
 
       case fuel:
-        return _errorRoute('Fuel management feature is not yet implemented');
+        return createSlideRoute(
+          const FuelListScreen(),
+          settings,
+        );
 
       case addFuel:
-        return _errorRoute('Add fuel feature is not yet implemented');
+        final vehicleId = settings.arguments as int?;
+        return createSlideRoute(
+          AddEditFuelScreen(vehicleId: vehicleId),
+          settings,
+        );
 
       case analytics:
         return createSlideRoute(
@@ -196,10 +206,9 @@ class AppRoutes {
   static Route<dynamic> _errorRoute(String message) {
     return MaterialPageRoute(
       builder: (_) => Scaffold(
-        appBar: AppBar(
-          title: const Text('Ошибка'),
+        appBar: CustomAppBar(
+          title: 'Ошибка',
           backgroundColor: Colors.red,
-          foregroundColor: Colors.white,
         ),
         body: Center(
           child: Padding(

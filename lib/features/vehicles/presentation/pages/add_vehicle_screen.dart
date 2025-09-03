@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/constants/app_constants.dart';
 import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
+import '../../../../core/constants/app_constants.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../providers/vehicle_provider.dart';
 import '../../data/models/vehicle.dart';
@@ -31,7 +32,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
   final _vinController = TextEditingController(); // Добавлен контроллер для VIN
   final _mileageController = TextEditingController();
   
-  String? _selectedFuelType;
+  String? _selectedFuelType = AppConstants.fuelTypes.first; // Инициализируем значение по умолчанию
   String? _selectedMake;
   String? _selectedModel;
   DateTime? _purchaseDate;
@@ -57,6 +58,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
       if (_originalVehicle != null) {
         _fillFormWithVehicleData(_originalVehicle!);
       }
+    } else {
+      // Режим добавления - устанавливаем значения по умолчанию
+      _selectedFuelType = AppConstants.fuelTypes.first;
     }
     
     setState(() {
@@ -85,7 +89,7 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     _licensePlateController.text = vehicle.licensePlate ?? '';
     _vinController.text = vehicle.vin ?? ''; // Заполняем VIN поле
     _mileageController.text = vehicle.currentMileage.toString();
-    _selectedFuelType = vehicle.fuelType;
+    _selectedFuelType = vehicle.fuelType ?? AppConstants.fuelTypes.first; // Устанавливаем значение по умолчанию если null
     _purchaseDate = vehicle.purchaseDate;
   }
 
@@ -105,10 +109,9 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
     final isEditing = widget.vehicleId != null;
     
     return Scaffold(
-      appBar: AppBar(
+      appBar: CustomAppBar(
+        title: isEditing ? 'Редактировать автомобиль' : 'Добавить автомобиль',
         backgroundColor: AppTheme.vehiclesColor,
-        foregroundColor: Colors.white,
-        title: Text(isEditing ? 'Редактировать автомобиль' : 'Добавить автомобиль'),
         actions: [
           if (isEditing)
             IconButton(
@@ -153,12 +156,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                       : [];
                 });
               },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Марка автомобиля обязательна';
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 16),
 
@@ -176,12 +173,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 setState(() {
                   _selectedModel = value;
                 });
-              },
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Модель автомобиля обязательна';
-                }
-                return null;
               },
             ),
             const SizedBox(height: 16),
@@ -201,20 +192,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 FilteringTextInputFormatter.digitsOnly,
                 LengthLimitingTextInputFormatter(4),
               ],
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Год выпуска обязателен';
-                }
-                final year = int.tryParse(value);
-                if (year == null) {
-                  return 'Введите корректный год';
-                }
-                if (year < AppConstants.minVehicleYear || 
-                    year > AppConstants.maxVehicleYear) {
-                  return 'Год должен быть от ${AppConstants.minVehicleYear} до ${AppConstants.maxVehicleYear}';
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 24),
 
@@ -236,18 +213,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               inputFormatters: [
                 LengthLimitingTextInputFormatter(17),
               ],
-              validator: (value) {
-                if (value != null && value.isNotEmpty) {
-                  if (value.length != 17) {
-                    return 'VIN номер должен содержать 17 символов';
-                  }
-                  // Проверка на допустимые символы (латинские буквы и цифры)
-                  if (!RegExp(r'^[A-HJ-NPR-Z0-9]{17}$').hasMatch(value)) {
-                    return 'VIN номер содержит недопустимые символы (допустимы латинские буквы и цифры, кроме I, O, Q)';
-                  }
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 16),
 
@@ -262,14 +227,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
               textCapitalization: TextCapitalization.characters,
-              validator: (value) {
-                if (value != null && value.isNotEmpty) {
-                  if (value.length < 5 || value.length > 15) {
-                    return 'Номер должен содержать от 5 до 15 символов';
-                  }
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 16),
 
@@ -288,21 +245,6 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
               inputFormatters: [
                 FilteringTextInputFormatter.digitsOnly,
               ],
-              validator: (value) {
-                if (value != null && value.isNotEmpty) {
-                  final mileage = int.tryParse(value);
-                  if (mileage == null) {
-                    return 'Введите корректный пробег';
-                  }
-                  if (mileage < 0) {
-                    return 'Пробег не может быть отрицательным';
-                  }
-                  if (mileage > AppConstants.maxMileage) {
-                    return 'Пробег не может превышать ${AppConstants.maxMileage} км';
-                  }
-                }
-                return null;
-              },
             ),
             const SizedBox(height: 16),
 
@@ -390,68 +332,75 @@ class _AddVehicleScreenState extends State<AddVehicleScreen> {
 
   /// Сохранение автомобиля
   Future<void> _saveVehicle() async {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
     final vehicleProvider = context.read<VehicleProvider>();
     final now = DateTime.now();
 
-    // Создание объекта автомобиля
-    final vehicle = Vehicle(
-      id: widget.vehicleId,
-      make: _selectedMake!,
-      model: _selectedModel!,
-      year: int.parse(_yearController.text),
-      licensePlate: _licensePlateController.text.trim().isNotEmpty
-          ? _licensePlateController.text.trim()
-          : null,
-      vin: _vinController.text.trim().isNotEmpty // Добавлено VIN поле
-          ? _vinController.text.trim().toUpperCase()
-          : null,
-      currentMileage: _mileageController.text.isNotEmpty
-          ? int.parse(_mileageController.text)
-          : 0,
-      purchaseDate: _purchaseDate,
-      color: null,
-      engineType: null,
-      fuelType: _selectedFuelType,
-      createdAt: _originalVehicle?.createdAt ?? now,
-      updatedAt: now,
-    );
-
-    bool success;
-    if (widget.vehicleId != null) {
-      // Обновление существующего автомобиля
-      success = await vehicleProvider.updateVehicle(vehicle);
-    } else {
-      // Добавление нового автомобиля
-      success = await vehicleProvider.addVehicle(vehicle);
-    }
-
-    if (!mounted) return;
-
-    if (success) {
-      // Успешное сохранение
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            widget.vehicleId != null
-                ? 'Автомобиль обновлен'
-                : 'Автомобиль добавлен',
-          ),
-          backgroundColor: Colors.blue,
-        ),
+    try {
+      // Создание объекта автомобиля
+      final vehicle = Vehicle(
+        id: widget.vehicleId,
+        make: _selectedMake?.trim() ?? '',
+        model: _selectedModel?.trim() ?? '',
+        year: _yearController.text.isEmpty ? DateTime.now().year : int.parse(_yearController.text),
+        licensePlate: _licensePlateController.text.trim().isNotEmpty
+            ? _licensePlateController.text.trim()
+            : null,
+        vin: _vinController.text.trim().isNotEmpty // Добавлено VIN поле
+            ? _vinController.text.trim().toUpperCase()
+            : null,
+        currentMileage: _mileageController.text.isNotEmpty
+            ? int.parse(_mileageController.text)
+            : 0,
+        purchaseDate: _purchaseDate,
+        color: null,
+        engineType: null,
+        fuelType: _selectedFuelType ?? AppConstants.fuelTypes.first, // Обеспечиваем значение по умолчанию
+        createdAt: _originalVehicle?.createdAt ?? now,
+        updatedAt: now,
       );
-      AppRoutes.navigateBack(context);
-    } else {
-      // Ошибка сохранения
+
+      bool success;
+      if (widget.vehicleId != null) {
+        // Обновление существующего автомобиля
+        success = await vehicleProvider.updateVehicle(vehicle);
+      } else {
+        // Добавление нового автомобиля
+        success = await vehicleProvider.addVehicle(vehicle);
+      }
+
+      if (!mounted) return;
+
+      if (success) {
+        // Успешное сохранение
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.vehicleId != null
+                  ? 'Автомобиль обновлен'
+                  : 'Автомобиль добавлен',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        AppRoutes.navigateBack(context);
+      } else {
+        // Ошибка сохранения
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              vehicleProvider.errorMessage ?? 'Ошибка сохранения автомобиля',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      // Обработка неожиданных ошибок
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            vehicleProvider.errorMessage ?? 'Ошибка сохранения автомобиля',
-          ),
-          backgroundColor: Colors.blue,
+          content: Text('Произошла ошибка: ${e.toString()}'),
+          backgroundColor: Colors.red,
         ),
       );
     }

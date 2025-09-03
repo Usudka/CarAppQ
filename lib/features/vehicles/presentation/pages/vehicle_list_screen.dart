@@ -4,12 +4,16 @@ import 'package:provider/provider.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../../../core/services/export_service.dart';
 import '../../data/models/vehicle.dart';
 import '../providers/vehicle_provider.dart';
+import '../../../maintenance/presentation/providers/maintenance_provider.dart'; // Added import
+import '../../../fuel/presentation/providers/fuel_provider.dart'; // Added import
 import '../widgets/vehicle_card.dart';
 import 'vehicle_statistics_screen.dart';
 import 'vehicle_comparison_screen.dart';
+import '../../../fuel/presentation/pages/fuel_list_screen.dart'; // Added import
 
 /// Экран списка автомобилей
 /// 
@@ -316,26 +320,104 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                         final vehicle = vehicles[index];
                         final isSelected = selectedVehicles.contains(vehicle.id);
                         
-                        return CheckboxListTile(
-                          title: Text('${vehicle.make} ${vehicle.model}'),
-                          subtitle: Text('${vehicle.year}, ${vehicle.fuelType}'),
-                          value: isSelected,
-                          onChanged: (value) {
-                            setState(() {
-                              if (value == true) {
-                                if (selectedVehicles.length < 4) {
-                                  selectedVehicles.add(vehicle.id!);
+                        return Card(
+                          elevation: isSelected ? 6 : 2,
+                          shadowColor: isSelected ? AppTheme.vehiclesColor.withValues(alpha: 0.4) : Colors.grey.withValues(alpha: 0.2),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            side: BorderSide(
+                              color: isSelected 
+                                  ? AppTheme.vehiclesColor 
+                                  : Colors.transparent,
+                              width: isSelected ? 2 : 0,
+                            ),
+                          ),
+                          child: CheckboxListTile(
+                            title: Text('${vehicle.make} ${vehicle.model}'),
+                            subtitle: Text('${vehicle.year}, ${vehicle.fuelType}'),
+                            value: isSelected,
+                            onChanged: (value) {
+                              setState(() {
+                                if (value == true) {
+                                  if (selectedVehicles.length < 4) {
+                                    selectedVehicles.add(vehicle.id!);
+                                  }
+                                } else {
+                                  selectedVehicles.remove(vehicle.id);
                                 }
-                              } else {
-                                selectedVehicles.remove(vehicle.id);
-                              }
-                            });
-                          },
-                          controlAffinity: ListTileControlAffinity.leading,
+                              });
+                            },
+                            controlAffinity: ListTileControlAffinity.leading,
+                            secondary: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: isSelected 
+                                    ? AppTheme.vehiclesColor.withValues(alpha: 0.2) 
+                                    : Colors.grey.withValues(alpha: 0.1),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: isSelected 
+                                      ? AppTheme.vehiclesColor 
+                                      : Colors.grey.withValues(alpha: 0.3),
+                                  width: isSelected ? 2 : 1,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.directions_car,
+                                color: isSelected 
+                                    ? AppTheme.vehiclesColor 
+                                    : Colors.grey,
+                                size: 24,
+                              ),
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
                         );
                       },
                     ),
                   ),
+                  if (selectedVehicles.length > 4)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text(
+                        'Максимум можно выбрать 4 автомобиля',
+                        style: TextStyle(color: Colors.red, fontSize: 12),
+                      ),
+                    ),
+                  if (selectedVehicles.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppTheme.infoColor.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: AppTheme.infoColor.withValues(alpha: 0.3),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info,
+                            color: AppTheme.infoColor,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Выбрано: ${selectedVehicles.length} из 4 возможных',
+                            style: TextStyle(
+                              color: AppTheme.infoColor,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -345,12 +427,16 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                 child: const Text('Отмена'),
               ),
               ElevatedButton(
-                onPressed: selectedVehicles.length >= 2
+                onPressed: selectedVehicles.length >= 2 && selectedVehicles.length <= 4
                     ? () {
                         Navigator.of(context).pop();
                         _navigateToComparisonScreen(selectedVehicles.toList());
                       }
                     : null,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.vehiclesColor,
+                  foregroundColor: Colors.white,
+                ),
                 child: const Text('Сравнить'),
               ),
             ],
@@ -652,14 +738,17 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: _isSelectionMode ? AppTheme.warningColor : AppTheme.vehiclesColor,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
+      appBar: CustomAppBar(
         title: _isSearchVisible
-            ? TextField(
+            ? ''
+            : _isSelectionMode
+                ? 'Выбрано: ${_selectedVehicleIds.length}'
+                : 'Автомобили',
+        backgroundColor: _isSelectionMode ? AppTheme.warningColor : AppTheme.vehiclesColor,
+        actions: [
+          if (_isSearchVisible) ...[
+            Expanded(
+              child: TextField(
                 controller: _searchController,
                 autofocus: true,
                 decoration: const InputDecoration(
@@ -669,12 +758,18 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                 ),
                 style: const TextStyle(color: Colors.white),
                 cursorColor: Colors.white,
-              )
-            : _isSelectionMode
-                ? Text('Выбрано: ${_selectedVehicleIds.length}')
-                : const Text('Автомобили'),
-        actions: [
-          if (_isSelectionMode) ...[
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: _toggleSearch,
+            ),
+          ] else if (_isSelectionMode) ...[
+            IconButton(
+              icon: const Icon(Icons.compare),
+              onPressed: _showComparisonDialog,
+              tooltip: 'Сравнить выбранные',
+            ),
             IconButton(
               icon: const Icon(Icons.select_all),
               onPressed: _selectAllVehicles,
@@ -697,7 +792,12 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
             ),
           ] else ...[
             IconButton(
-              icon: Icon(_isSearchVisible ? Icons.close : Icons.search),
+              icon: const Icon(Icons.compare),
+              onPressed: _showComparisonDialog,
+              tooltip: 'Сравнить автомобили',
+            ),
+            IconButton(
+              icon: const Icon(Icons.search),
               onPressed: _toggleSearch,
             ),
             PopupMenuButton<String>(
@@ -723,19 +823,10 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                   value: 'filter',
                   child: ListTile(
                     leading: Icon(Icons.filter_list),
-                    title: Text('Фильтрация'),
+                    title: Text('Фильтры'),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
-                const PopupMenuItem(
-                  value: 'select',
-                  child: ListTile(
-                    leading: Icon(Icons.check_circle_outline),
-                    title: Text('Выбрать авто'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-                const PopupMenuDivider(),
                 const PopupMenuItem(
                   value: 'statistics',
                   child: ListTile(
@@ -744,27 +835,24 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
-                const PopupMenuItem(
-                  value: 'compare',
-                  child: ListTile(
-                    leading: Icon(Icons.compare),
-                    title: Text('Сравнение'),
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
+                const PopupMenuDivider(),
                 const PopupMenuItem(
                   value: 'export',
                   child: ListTile(
                     leading: Icon(Icons.download),
-                    title: Text('Экспорт данных'),
+                    title: Text('Экспорт'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'import',
+                  child: ListTile(
+                    leading: Icon(Icons.upload),
+                    title: Text('Импорт'),
                     contentPadding: EdgeInsets.zero,
                   ),
                 ),
               ],
-            ),
-            IconButton(
-              icon: const Icon(Icons.add),
-              onPressed: () => AppRoutes.navigateToAddVehicle(context),
             ),
           ],
         ],
@@ -1042,7 +1130,7 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
           ? null
           : FloatingActionButton(
               onPressed: () => AppRoutes.navigateToAddVehicle(context),
-              backgroundColor: Colors.blue,
+              backgroundColor: AppTheme.vehiclesColor,
               child: const Icon(Icons.add),
             ),
     );
@@ -1088,28 +1176,158 @@ class _VehicleListScreenState extends State<VehicleListScreen> {
               borderRadius: BorderRadius.circular(12),
             )
           : null,
-      child: VehicleCard(
-        vehicle: vehicle,
-        showActions: !_isSelectionMode,
-        onTap: _isSelectionMode
-            ? () => _toggleVehicleSelection(vehicle.id!)
-            : () {
+      child: FutureBuilder<Map<String, dynamic>>(
+        future: _getVehicleStatistics(vehicle.id!),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            // Показываем карточку без статистики во время загрузки
+            return VehicleCard(
+              vehicle: vehicle,
+              showActions: !_isSelectionMode,
+              onTap: _isSelectionMode
+                  ? () => _toggleVehicleSelection(vehicle.id!)
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.vehicleDetails,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onEdit: _isSelectionMode
+                  ? null
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.editVehicle,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
+              onAddMaintenance: _isSelectionMode ? null : () {
+                // Navigate to add maintenance
                 Navigator.of(context).pushNamed(
-                  AppRoutes.vehicleDetails,
+                  '/maintenance/add',
                   arguments: vehicle.id,
                 );
               },
-        onEdit: _isSelectionMode
-            ? null
-            : () {
+              onAddFuel: _isSelectionMode ? null : () {
+                // Navigate to add fuel
                 Navigator.of(context).pushNamed(
-                  AppRoutes.editVehicle,
+                  '/fuel/add',
                   arguments: vehicle.id,
                 );
               },
-        onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
+            );
+          } else if (snapshot.hasData) {
+            // Показываем карточку со статистикой
+            final stats = snapshot.data!;
+            return VehicleCard(
+              vehicle: vehicle,
+              showActions: !_isSelectionMode,
+              maintenanceCount: stats['maintenanceCount'] as int?,
+              fuelCount: stats['fuelCount'] as int?,
+              totalSpending: stats['totalSpending'] as double?,
+              onTap: _isSelectionMode
+                  ? () => _toggleVehicleSelection(vehicle.id!)
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.vehicleDetails,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onEdit: _isSelectionMode
+                  ? null
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.editVehicle,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
+              onAddMaintenance: _isSelectionMode ? null : () {
+                // Navigate to add maintenance
+                Navigator.of(context).pushNamed(
+                  '/maintenance/add',
+                  arguments: vehicle.id,
+                );
+              },
+              onAddFuel: _isSelectionMode ? null : () {
+                // Navigate to add fuel
+                Navigator.of(context).pushNamed(
+                  '/fuel/add',
+                  arguments: vehicle.id,
+                );
+              },
+            );
+          } else {
+            // Показываем карточку без статистики в случае ошибки
+            return VehicleCard(
+              vehicle: vehicle,
+              showActions: !_isSelectionMode,
+              onTap: _isSelectionMode
+                  ? () => _toggleVehicleSelection(vehicle.id!)
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.vehicleDetails,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onEdit: _isSelectionMode
+                  ? null
+                  : () {
+                      Navigator.of(context).pushNamed(
+                        AppRoutes.editVehicle,
+                        arguments: vehicle.id,
+                      );
+                    },
+              onDelete: _isSelectionMode ? null : () => _showDeleteDialog(vehicle),
+              onAddMaintenance: _isSelectionMode ? null : () {
+                // Navigate to add maintenance
+                Navigator.of(context).pushNamed(
+                  '/maintenance/add',
+                  arguments: vehicle.id,
+                );
+              },
+              onAddFuel: _isSelectionMode ? null : () {
+                // Navigate to add fuel
+                Navigator.of(context).pushNamed(
+                  '/fuel/add',
+                  arguments: vehicle.id,
+                );
+              },
+            );
+          }
+        },
       ),
     );
+  }
+
+  /// Получение статистики автомобиля
+  Future<Map<String, dynamic>> _getVehicleStatistics(int vehicleId) async {
+    try {
+      // Получаем данные по техобслуживанию
+      final maintenanceProvider = context.read<MaintenanceProvider>();
+      await maintenanceProvider.loadMaintenanceRecords(vehicleId);
+      final maintenanceCount = maintenanceProvider.recordCount;
+      final maintenanceCost = maintenanceProvider.totalCost;
+      
+      // Получаем данные по заправкам
+      final fuelProvider = context.read<FuelProvider>();
+      await fuelProvider.loadFuelRecords(vehicleId: vehicleId);
+      final fuelCount = fuelProvider.recordCount;
+      final fuelCost = fuelProvider.totalCost;
+      
+      return {
+        'maintenanceCount': maintenanceCount,
+        'fuelCount': fuelCount,
+        'totalSpending': maintenanceCost + fuelCost,
+      };
+    } catch (e) {
+      // В случае ошибки возвращаем пустые значения
+      return {
+        'maintenanceCount': null,
+        'fuelCount': null,
+        'totalSpending': null,
+      };
+    }
   }
 
   /// Получить отображаемое название фильтра

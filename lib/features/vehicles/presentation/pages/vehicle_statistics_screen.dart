@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../providers/vehicle_provider.dart';
 import '../../data/models/vehicle.dart';
 
@@ -45,10 +47,9 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
+      appBar: CustomAppBar(
+        title: 'Статистика автомобилей',
         backgroundColor: AppTheme.vehiclesColor,
-        foregroundColor: Colors.white,
-        title: const Text('Статистика автомобилей'),
         actions: [
           IconButton(
             onPressed: _loadStatistics,
@@ -125,16 +126,34 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
   /// Общая статистика
   Widget _buildGeneralStats(BuildContext context, VehicleProvider provider) {
     return Card(
+      elevation: 4,
+      shadowColor: AppTheme.vehiclesColor.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Общая статистика',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.vehiclesColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.analytics, color: AppTheme.vehiclesColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Общая статистика',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             
@@ -215,16 +234,34 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
     }
 
     return Card(
+      elevation: 4,
+      shadowColor: AppTheme.infoColor.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Распределение по возрасту',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.infoColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.calendar_view_day, color: AppTheme.infoColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Распределение по возрасту',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             
@@ -255,16 +292,34 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return Card(
+      elevation: 4,
+      shadowColor: AppTheme.successColor.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Популярные марки',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.successColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.star, color: AppTheme.successColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Популярные марки',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             
@@ -307,16 +362,34 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
     }
 
     return Card(
+      elevation: 4,
+      shadowColor: AppTheme.warningColor.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Распределение по пробегу',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.warningColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.speed, color: AppTheme.warningColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Распределение по пробегу',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             
@@ -342,16 +415,34 @@ class _VehicleStatisticsScreenState extends State<VehicleStatisticsScreen> {
       ..sort((a, b) => b.currentMileage.compareTo(a.currentMileage));
 
     return Card(
+      elevation: 4,
+      shadowColor: AppTheme.secondaryColor.withValues(alpha: 0.2),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Топ по пробегу',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: AppTheme.secondaryColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.leaderboard, color: AppTheme.secondaryColor),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  'Топ по пробегу',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             

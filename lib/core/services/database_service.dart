@@ -5,14 +5,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:logger/logger.dart';
 
 import '../constants/app_constants.dart';
+import 'database_interface.dart'; // Добавляем импорт DatabaseInterface
 
 /// Сервис для работы с локальной базой данных SQLite
 /// 
 /// Реализует паттерн Singleton для обеспечения единственного
 /// экземпляра подключения к базе данных
-class DatabaseService {
+class DatabaseService implements DatabaseInterface {
   static const String _databaseName = 'carappq.db';
-  static const int _databaseVersion = 4; // Обновлена версия базы данных
+  static const int _databaseVersion = 5; // Обновлена версия базы данных до 5
   
   static DatabaseService? _instance;
   static Database? _database;
@@ -65,9 +66,10 @@ class DatabaseService {
         model TEXT NOT NULL,
         year INTEGER NOT NULL,
         license_plate TEXT,
-        vin TEXT, // Добавлено поле VIN
+        vin TEXT,
         current_mileage INTEGER DEFAULT 0,
         purchase_date TEXT,
+        purchase_price REAL,
         color TEXT,
         engine_type TEXT,
         fuel_type TEXT,
@@ -188,6 +190,13 @@ class DatabaseService {
       await db.execute('ALTER TABLE vehicles ADD COLUMN vin TEXT');
       _logger.i('Added vin column to vehicles table');
     }
+    
+    // Миграция с версии 4 на 5 - добавление поля purchase_price
+    if (oldVersion < 5) {
+      // Добавляем поле purchase_price в таблицу vehicles
+      await db.execute('ALTER TABLE vehicles ADD COLUMN purchase_price REAL');
+      _logger.i('Added purchase_price column to vehicles table');
+    }
   }
   
   /// Выполнить запрос SELECT
@@ -265,37 +274,5 @@ class DatabaseService {
       await txn.delete('vehicles');
     });
     _logger.i('All data cleared from database');
-  }
-  
-  /// Получение единственного экземпляра сервиса
-  static DatabaseService get instance => DatabaseService();
-  
-  /// Закрытие базы данных
-  Future<void> closeDatabase() async {
-    await close();
-  }
-  
-  /// Удаление базы данных
-  Future<void> deleteDatabase() async {
-    try {
-      final documentsDirectory = await getApplicationDocumentsDirectory();
-      final path = join(documentsDirectory.path, _databaseName);
-      await deleteDatabase();
-      _logger.w('Database deleted');
-    } catch (e) {
-      _logger.e('Failed to delete database: $e');
-    }
-  }
-  
-  /// Проверка существования базы данных
-  Future<bool> databaseExists() async {
-    try {
-      final documentsDirectory = await getApplicationDocumentsDirectory();
-      final path = join(documentsDirectory.path, _databaseName);
-      final file = File(path);
-      return await file.exists();
-    } catch (e) {
-      return false;
-    }
   }
 }

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../../../core/services/export_service.dart';
 import '../../../../features/vehicles/presentation/providers/vehicle_provider.dart';
 import '../providers/fuel_provider.dart';
@@ -136,14 +137,17 @@ class _FuelListScreenState extends State<FuelListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppTheme.fuelColor,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
+      appBar: CustomAppBar(
         title: _isSearchVisible
-            ? TextField(
+            ? ''
+            : widget.vehicleId != null
+                ? 'Заправки автомобиля'
+                : 'Все заправки',
+        backgroundColor: AppTheme.primaryColor,
+        actions: [
+          if (_isSearchVisible) ...[
+            Expanded(
+              child: TextField(
                 controller: _searchController,
                 autofocus: true,
                 decoration: const InputDecoration(
@@ -153,52 +157,67 @@ class _FuelListScreenState extends State<FuelListScreen> {
                 ),
                 style: const TextStyle(color: Colors.white),
                 cursorColor: Colors.white,
-              )
-            : widget.vehicleId != null
-                ? const Text('Заправки автомобиля')
-                : const Text('Все заправки'),
-        actions: [
-          IconButton(
-            icon: Icon(_isSearchVisible ? Icons.close : Icons.search),
-            onPressed: _toggleSearch,
-          ),
-          PopupMenuButton<String>(
-            onSelected: _handleMenuAction,
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'refresh',
-                child: ListTile(
-                  leading: Icon(Icons.refresh),
-                  title: Text('Обновить'),
-                  contentPadding: EdgeInsets.zero,
-                ),
               ),
-              const PopupMenuItem(
-                value: 'filter',
-                child: ListTile(
-                  leading: Icon(Icons.filter_list),
-                  title: Text('Фильтры'),
-                  contentPadding: EdgeInsets.zero,
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: _toggleSearch,
+              tooltip: 'Закрыть поиск',
+            ),
+          ] else ...[
+            IconButton(
+              icon: const Icon(Icons.search),
+              onPressed: _toggleSearch,
+              tooltip: 'Поиск',
+            ),
+            IconButton(
+              icon: const Icon(Icons.analytics),
+              onPressed: () {
+                Navigator.of(context).pushNamed('/analytics/fuel');
+              },
+              tooltip: 'Аналитика заправок',
+            ),
+            PopupMenuButton<String>(
+              onSelected: _handleMenuAction,
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'refresh',
+                  child: ListTile(
+                    leading: Icon(Icons.refresh),
+                    title: Text('Обновить'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'statistics',
-                child: ListTile(
-                  leading: Icon(Icons.analytics),
-                  title: Text('Статистика'),
-                  contentPadding: EdgeInsets.zero,
+                const PopupMenuItem(
+                  value: 'filter',
+                  child: ListTile(
+                    leading: Icon(Icons.filter_list),
+                    title: Text('Фильтры'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'export',
-                child: ListTile(
-                  leading: Icon(Icons.download),
-                  title: Text('Экспорт'),
-                  contentPadding: EdgeInsets.zero,
+                const PopupMenuItem(
+                  value: 'statistics',
+                  child: ListTile(
+                    leading: Icon(Icons.analytics),
+                    title: Text('Статистика'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'export',
+                  child: ListTile(
+                    leading: Icon(Icons.download),
+                    title: Text('Экспорт'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Дополнительные действия',
+            ),
+          ],
         ],
       ),
       body: Consumer<FuelProvider>(

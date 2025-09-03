@@ -6,10 +6,6 @@ import '../../../../core/services/notification_service.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../providers/vehicle_provider.dart';
 
-/// Экран загрузки приложения CarAppQ
-/// 
-/// Выполняет инициализацию сервисов и загрузку начальных данных
-/// перед переходом к основному интерфейсу
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -20,40 +16,32 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
-  late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
+  late Animation<double> _fadeAnimation;
 
   @override
   void initState() {
     super.initState();
-    _initializeAnimations();
-    _initializeApp();
-  }
 
-  /// Инициализация анимаций
-  void _initializeAnimations() {
+    // Инициализация анимаций
     _animationController = AnimationController(
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 1500),
       vsync: this,
     );
 
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.0, 0.6, curve: Curves.easeIn),
-    ));
+    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.elasticOut),
+    );
 
-    _scaleAnimation = Tween<double>(
-      begin: 0.5,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: const Interval(0.2, 0.8, curve: Curves.elasticOut),
-    ));
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeIn),
+    );
 
+    // Запуск анимаций
     _animationController.forward();
+
+    // Инициализация приложения
+    _initializeApp();
   }
 
   /// Инициализация приложения
@@ -63,7 +51,7 @@ class _SplashScreenState extends State<SplashScreen>
       await Future.delayed(const Duration(milliseconds: 1500));
 
       // Инициализация базы данных
-      await DatabaseService.instance.database;
+      await DatabaseService().database;
 
       // Инициализация уведомлений
       await NotificationService.instance.initialize();
@@ -254,25 +242,6 @@ class _SplashScreenState extends State<SplashScreen>
                           ),
                         ),
                       ],
-                    ),
-                  );
-                },
-              ),
-
-              const SizedBox(height: 60),
-
-              // Версия приложения
-              AnimatedBuilder(
-                animation: _fadeAnimation,
-                builder: (context, child) {
-                  return FadeTransition(
-                    opacity: _fadeAnimation,
-                    child: const Text(
-                      'Версия 1.0.0',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.white54,
-                      ),
                     ),
                   );
                 },

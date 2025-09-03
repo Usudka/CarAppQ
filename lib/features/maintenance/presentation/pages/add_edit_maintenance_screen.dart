@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../data/models/maintenance_record.dart';
 import '../providers/maintenance_provider.dart';
@@ -143,10 +145,9 @@ class _AddEditMaintenanceScreenState extends State<AddEditMaintenanceScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-        title: Text(widget.recordId == null ? 'Добавить запись' : 'Редактировать запись'),
+      appBar: CustomAppBar(
+        title: widget.recordId == null ? 'Добавить запись' : 'Редактировать запись',
+        backgroundColor: AppTheme.maintenanceColor,
         actions: [
           if (!_isLoading)
             TextButton(
@@ -529,6 +530,7 @@ class _AddEditMaintenanceScreenState extends State<AddEditMaintenanceScreen> {
         mileageAtService: int.parse(_mileageController.text),
         serviceDate: _serviceDate,
         createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
       );
 
       bool success;

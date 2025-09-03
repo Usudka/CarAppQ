@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
+
 /// Экран "О приложении"
 /// 
 /// Отображает информацию о приложении, версии и разработчике
@@ -10,10 +14,9 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.grey,
-        foregroundColor: Colors.white,
-        title: const Text('О приложении'),
+      appBar: CustomAppBar(
+        title: 'О приложении',
+        backgroundColor: AppTheme.settingsColor,
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

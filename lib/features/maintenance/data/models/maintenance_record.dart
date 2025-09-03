@@ -14,6 +14,7 @@ class MaintenanceRecord {
   final String? serviceProvider;
   final String? notes;
   final DateTime createdAt;
+  final DateTime updatedAt;
 
   const MaintenanceRecord({
     this.id,
@@ -26,6 +27,7 @@ class MaintenanceRecord {
     this.serviceProvider,
     this.notes,
     required this.createdAt,
+    required this.updatedAt,
   });
 
   /// Создание записи из Map (из базы данных)
@@ -41,6 +43,7 @@ class MaintenanceRecord {
       serviceProvider: map['service_provider'] as String?,
       notes: map['notes'] as String?,
       createdAt: DateTime.parse(map['created_at'] as String),
+      updatedAt: DateTime.parse(map['updated_at'] as String),
     );
   }
 
@@ -57,6 +60,7 @@ class MaintenanceRecord {
       'service_provider': serviceProvider,
       'notes': notes,
       'created_at': createdAt.toIso8601String(),
+      'updated_at': updatedAt.toIso8601String(),
     };
   }
 
@@ -72,6 +76,7 @@ class MaintenanceRecord {
     String? serviceProvider,
     String? notes,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return MaintenanceRecord(
       id: id ?? this.id,
@@ -84,6 +89,7 @@ class MaintenanceRecord {
       serviceProvider: serviceProvider ?? this.serviceProvider,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -139,5 +145,37 @@ class MaintenanceRecord {
   @override
   String toString() {
     return 'MaintenanceRecord(id: $id, serviceType: $serviceType, cost: $cost, date: $formattedServiceDate)';
+  }
+
+  /// Создание тестовой записи (для разработки)
+  factory MaintenanceRecord.test() {
+    final now = DateTime.now();
+    
+    return MaintenanceRecord(
+      vehicleId: 1,
+      serviceType: 'Замена масла',
+      serviceDate: now.subtract(const Duration(days: 30)),
+      mileageAtService: 50000,
+      cost: 2000.0,
+      description: 'Замена синтетического масла',
+      serviceProvider: 'Автосервис у дома',
+      createdAt: now,
+      updatedAt: now,
+    );
+  }
+
+  /// Создание пустой записи (для форм)
+  factory MaintenanceRecord.empty() {
+    final now = DateTime.now();
+    
+    return MaintenanceRecord(
+      vehicleId: 0,
+      serviceType: '',
+      serviceDate: now,
+      mileageAtService: 0,
+      cost: 0.0,
+      createdAt: now,
+      updatedAt: now,
+    );
   }
 }

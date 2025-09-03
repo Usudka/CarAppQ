@@ -1,0 +1,26 @@
+{
+  "name": "carappq-playwright-tests",
+  "version": "1.0.0",
+  "description": "Playwright tests for CarAppQ automotive website interactions",
+  "main": "index.js",
+  "scripts": {
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:headed": "playwright test --headed"
+  },
+  "keywords": [
+    "playwright",
+    "testing",
+    "automotive",
+    "carappq"
+  ],
+  "author": "CarAppQ Team",
+  "license": "MIT",
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^20.8.0"
+  },
+  "dependencies": {
+    "playwright": "^1.40.0"
+  }
+}

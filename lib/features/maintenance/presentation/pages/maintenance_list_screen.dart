@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../../../shared/routes/app_routes.dart';
 import '../../../../shared/constants/app_theme.dart';
 import '../../../../shared/utils/responsive_utils.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../../../core/services/export_service.dart';
 import '../providers/maintenance_provider.dart';
 import '../widgets/maintenance_record_card.dart';
@@ -252,14 +253,17 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppTheme.maintenanceColor,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        shadowColor: Colors.black.withValues(alpha: 0.2),
-        toolbarHeight: ResponsiveUtils.getAppBarHeight(context),
+      appBar: CustomAppBar(
         title: _isSearchVisible
-            ? TextField(
+            ? ''
+            : widget.vehicleId != null 
+                ? 'Техобслуживание' 
+                : 'Все записи техобслуживания',
+        backgroundColor: AppTheme.primaryColor,
+        actions: [
+          if (_isSearchVisible) ...[
+            Expanded(
+              child: TextField(
                 controller: _searchController,
                 autofocus: true,
                 decoration: const InputDecoration(
@@ -269,61 +273,75 @@ class _MaintenanceListScreenState extends State<MaintenanceListScreen> {
                 ),
                 style: const TextStyle(color: Colors.white),
                 cursorColor: Colors.white,
-              )
-            : Text(widget.vehicleId != null 
-                ? 'Техобслуживание' 
-                : 'Все записи техобслуживания'),
-        actions: [
-          IconButton(
-            icon: Icon(_isSearchVisible ? Icons.close : Icons.search),
-            onPressed: _toggleSearch,
-          ),
-          PopupMenuButton<String>(
-            onSelected: _handleMenuAction,
-            itemBuilder: (context) => [
-              const PopupMenuItem(
-                value: 'refresh',
-                child: ListTile(
-                  leading: Icon(Icons.refresh),
-                  title: Text('Обновить'),
-                  contentPadding: EdgeInsets.zero,
-                ),
               ),
-              const PopupMenuItem(
-                value: 'filter',
-                child: ListTile(
-                  leading: Icon(Icons.filter_list),
-                  title: Text('Фильтры'),
-                  contentPadding: EdgeInsets.zero,
+            ),
+            IconButton(
+              icon: const Icon(Icons.close),
+              onPressed: _toggleSearch,
+              tooltip: 'Закрыть поиск',
+            ),
+          ] else ...[
+            IconButton(
+              icon: const Icon(Icons.search),
+              onPressed: _toggleSearch,
+              tooltip: 'Поиск',
+            ),
+            IconButton(
+              icon: const Icon(Icons.analytics),
+              onPressed: () {
+                Navigator.of(context).pushNamed('/analytics/maintenance');
+              },
+              tooltip: 'Аналитика ТО',
+            ),
+            PopupMenuButton<String>(
+              onSelected: _handleMenuAction,
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: 'refresh',
+                  child: ListTile(
+                    leading: Icon(Icons.refresh),
+                    title: Text('Обновить'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'statistics',
-                child: ListTile(
-                  leading: Icon(Icons.analytics),
-                  title: Text('Статистика'),
-                  contentPadding: EdgeInsets.zero,
+                const PopupMenuItem(
+                  value: 'filter',
+                  child: ListTile(
+                    leading: Icon(Icons.filter_list),
+                    title: Text('Фильтры'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              const PopupMenuDivider(),
-              const PopupMenuItem(
-                value: 'export_pdf',
-                child: ListTile(
-                  leading: Icon(Icons.picture_as_pdf),
-                  title: Text('Экспорт в PDF'),
-                  contentPadding: EdgeInsets.zero,
+                const PopupMenuItem(
+                  value: 'statistics',
+                  child: ListTile(
+                    leading: Icon(Icons.analytics),
+                    title: Text('Статистика'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-              const PopupMenuItem(
-                value: 'export_csv',
-                child: ListTile(
-                  leading: Icon(Icons.table_chart),
-                  title: Text('Экспорт в CSV'),
-                  contentPadding: EdgeInsets.zero,
+                const PopupMenuDivider(),
+                const PopupMenuItem(
+                  value: 'export_pdf',
+                  child: ListTile(
+                    leading: Icon(Icons.picture_as_pdf),
+                    title: Text('Экспорт в PDF'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
                 ),
-              ),
-            ],
-          ),
+                const PopupMenuItem(
+                  value: 'export_csv',
+                  child: ListTile(
+                    leading: Icon(Icons.table_chart),
+                    title: Text('Экспорт в CSV'),
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ),
+              ],
+              icon: const Icon(Icons.more_vert),
+              tooltip: 'Дополнительные действия',
+            ),
+          ],
         ],
       ),
       body: Consumer<MaintenanceProvider>(

@@ -1,13 +1,13 @@
 import 'package:logger/logger.dart';
 
-import '../../../../core/services/database_service.dart';
+import '../../../../core/services/database_interface.dart';
 import '../models/maintenance_record.dart';
 
 /// Репозиторий для работы с записями техобслуживания
 /// 
 /// Обеспечивает CRUD операции для MaintenanceRecord
 class MaintenanceRepository {
-  final DatabaseService _databaseService;
+  final DatabaseInterface _databaseService;
   final Logger _logger = Logger();
 
   MaintenanceRepository(this._databaseService);
@@ -225,6 +225,63 @@ class MaintenanceRepository {
     }
   }
 
+  /// Получение последней записи обслуживания для автомобиля
+  /// 
+  /// [vehicleId] ID автомобиля
+  /// Возвращает последнюю запись обслуживания или null
+  Future<MaintenanceRecord?> getLastMaintenanceRecord(int vehicleId) async {
+    try {
+      _logger.d('Получение последней записи обслуживания для автомобиля ID: $vehicleId');
+      
+      final db = await _databaseService.database;
+      final List<Map<String, dynamic>> maps = await db.rawQuery('''
+        SELECT * FROM maintenance_records 
+        WHERE vehicle_id = ? 
+        ORDER BY service_date DESC 
+        LIMIT 1
+      ''', [vehicleId]);
+
+      if (maps.isNotEmpty) {
+        final record = MaintenanceRecord.fromMap(maps.first);
+        _logger.d('Найдена последняя запись обслуживания: ${record.serviceType}');
+        return record;
+      }
+      
+      _logger.d('Записи обслуживания для автомобиля ID $vehicleId не найдены');
+      return null;
+    } catch (e) {
+      _logger.e('Ошибка получения последней записи обслуживания: $e');
+      throw Exception('Не удалось получить последнюю запись обслуживания');
+    }
+  }
+
+  /// Импорт записей о техобслуживании из списка
+  /// 
+  /// [records] Список записей для импорта
+  /// Возвращает количество импортированных записей
+  Future<int> importMaintenanceRecords(List<MaintenanceRecord> records) async {
+    try {
+      _logger.i('Импорт ${records.length} записей о техобслуживании');
+      
+      int importedCount = 0;
+      
+      for (final record in records) {
+        try {
+          await addMaintenanceRecord(record);
+          importedCount++;
+        } catch (e) {
+          _logger.e('Ошибка импорта записи о техобслуживании: $e');
+        }
+      }
+      
+      _logger.i('Импортировано $importedCount записей о техобслуживании из ${records.length}');
+      return importedCount;
+    } catch (e) {
+      _logger.e('Ошибка импорта записей о техобслуживании: $e');
+      rethrow;
+    }
+  }
+
   /// Получить последнюю запись обслуживания определенного типа
   /// 
   /// [vehicleId] ID автомобиля
@@ -251,6 +308,70 @@ class MaintenanceRepository {
     } catch (e) {
       _logger.e('Ошибка получения последней записи обслуживания: $e');
       throw Exception('Не удалось получить последнюю запись обслуживания');
+    }
+  }
+
+  /// Получить записи техобслуживания за период
+  /// 
+  /// [vehicleId] ID автомобиля
+  /// [startDate] Начальная дата
+  /// [endDate] Конечная дата
+  Future<List<MaintenanceRecord>> getMaintenanceRecordsByPeriod(
+    int vehicleId,
+    DateTime startDate,
+    DateTime endDate,
+  ) async {
+    try {
+      _logger.d('Получение записей техобслуживания за период для автомобиля $vehicleId');
+      
+      final List<Map<String, dynamic>> maps = await _databaseService.query(
+        'maintenance_records',
+        where: 'vehicle_id = ? AND service_date >= ? AND service_date <= ?',
+        whereArgs: [
+          vehicleId,
+          startDate.toIso8601String(),
+          endDate.toIso8601String()
+        ],
+        orderBy: 'service_date DESC',
+      );
+
+      return maps.map((map) => MaintenanceRecord.fromMap(map)).toList();
+    } catch (e) {
+      _logger.e('Ошибка получения записей техобслуживания за период: $e');
+      throw Exception('Не удалось получить записи техобслуживания за период');
+    }
+  }
+
+  /// Получить статистику техобслуживания
+  /// 
+  /// [vehicleId] ID автомобиля
+  Future<Map<String, dynamic>> getMaintenanceStatistics({
+    required int vehicleId,
+  }) async {
+    try {
+      _logger.d('Получение статистики техобслуживания для автомобиля $vehicleId');
+      
+      final List<Map<String, dynamic>> maps = await _databaseService.query(
+        'maintenance_records',
+        where: 'vehicle_id = ?',
+        whereArgs: [vehicleId],
+      );
+
+      double totalCost = 0.0;
+      for (final map in maps) {
+        totalCost += (map['cost'] as num?)?.toDouble() ?? 0.0;
+      }
+
+      final averageCost = maps.isNotEmpty ? totalCost / maps.length : 0.0;
+
+      return {
+        'totalRecords': maps.length,
+        'totalCost': totalCost,
+        'averageCost': averageCost,
+      };
+    } catch (e) {
+      _logger.e('Ошибка получения статистики техобслуживания: $e');
+      throw Exception('Не удалось получить статистику техобслуживания');
     }
   }
 }

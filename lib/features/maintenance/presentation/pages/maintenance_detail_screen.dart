@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../shared/constants/app_theme.dart';
+import '../../../../shared/widgets/custom_app_bar.dart';
 import '../../data/models/maintenance_record.dart';
 
 /// Экран детального просмотра записи техобслуживания
@@ -18,10 +20,9 @@ class MaintenanceDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
-        title: const Text('Детали обслуживания'),
+      appBar: CustomAppBar(
+        title: 'Детали обслуживания',
+        backgroundColor: AppTheme.maintenanceColor,
         actions: [
           IconButton(
             onPressed: () => _editRecord(context),
@@ -38,13 +39,14 @@ class MaintenanceDetailScreen extends StatelessWidget {
               const PopupMenuItem(
                 value: 'delete',
                 child: ListTile(
-                  leading: Icon(Icons.delete, color: Colors.red),
+                  leading: Icon(Icons.delete),
                   title: Text('Удалить запись'),
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
             ],
           ),
+
         ],
       ),
       body: ListView(

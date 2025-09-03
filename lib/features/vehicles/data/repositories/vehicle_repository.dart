@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:logger/logger.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/services/database_interface.dart';
 import '../../../../core/services/database_service.dart';
 import '../models/vehicle.dart';
 
@@ -10,10 +11,10 @@ import '../models/vehicle.dart';
 /// Предоставляет методы для CRUD операций с автомобилями
 /// в локальной базе данных SQLite
 class VehicleRepository {
-  final DatabaseService _databaseService;
+  final DatabaseInterface _databaseService;
   final Logger _logger = Logger();
 
-  VehicleRepository({DatabaseService? databaseService})
+  VehicleRepository({DatabaseInterface? databaseService})
       : _databaseService = databaseService ?? DatabaseService();
 
   /// Получение всех автомобилей пользователя
@@ -155,20 +156,19 @@ class VehicleRepository {
       
       final Database db = await _databaseService.database;
       
-      // Проверяем существование автомобиля
-      final vehicle = await getVehicleById(id);
-      if (vehicle == null) {
-        _logger.w('Автомобиль с ID $id не найден для удаления');
-        return 0;
-      }
-
       final int count = await db.delete(
         AppConstants.vehiclesTable,
         where: 'id = ?',
         whereArgs: [id],
       );
+      
+      // Если автомобиль был удален, получаем его данные для логирования
+      if (count > 0) {
+        _logger.i('Автомобиль с ID $id удален');
+      } else {
+        _logger.w('Автомобиль с ID $id не найден для удаления');
+      }
 
-      _logger.i('Автомобиль удален: ${vehicle.fullName}');
       return count;
     } catch (e) {
       _logger.e('Ошибка удаления автомобиля: $e');
@@ -199,14 +199,49 @@ class VehicleRepository {
         where: 'id = ?',
         whereArgs: [id],
       );
-
+      
       if (count == 0) {
-        throw ArgumentError('Автомобиль с ID $id не найден');
+        _logger.w('Автомобиль с ID $id не найден для обновления пробега');
+        throw Exception('Автомобиль не найден');
       }
-
-      _logger.i('Пробег автомобиля обновлен до $newMileage км');
+      
+      _logger.i('Пробег автомобиля ID $id обновлен до $newMileage км');
     } catch (e) {
-      _logger.e('Ошибка обновления пробега: $e');
+      _logger.e('Ошибка обновления пробега автомобиля: $e');
+      rethrow;
+    }
+  }
+
+  /// Импорт автомобилей из списка
+  /// 
+  /// [vehicles] Список автомобилей для импорта
+  /// Возвращает количество импортированных автомобилей
+  Future<int> importVehicles(List<Vehicle> vehicles) async {
+    try {
+      _logger.i('Импорт ${vehicles.length} автомобилей');
+      
+      int importedCount = 0;
+      
+      for (final vehicle in vehicles) {
+        // Валидация данных
+        final validationErrors = vehicle.validate();
+        if (validationErrors.isNotEmpty) {
+          _logger.w('Пропущен автомобиль ${vehicle.fullName} из-за ошибок валидации: ${validationErrors.join(', ')}');
+          continue;
+        }
+        
+        try {
+          await addVehicle(vehicle);
+          importedCount++;
+        } catch (e) {
+          _logger.e('Ошибка импорта автомобиля ${vehicle.fullName}: $e');
+        }
+      }
+      
+      _logger.i('Импортировано $importedCount автомобилей из ${vehicles.length}');
+      return importedCount;
+    } catch (e) {
+      _logger.e('Ошибка импорта автомобилей: $e');
       rethrow;
     }
   }

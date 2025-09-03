@@ -1,42 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:logger/logger.dart';
 
 import 'core/services/database_service.dart';
+import 'features/settings/data/services/settings_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/maintenance_reminder_service.dart';
-import 'features/vehicles/data/repositories/vehicle_repository.dart';
-import 'features/vehicles/presentation/providers/vehicle_provider.dart';
-import 'features/maintenance/data/repositories/maintenance_repository.dart';
-import 'features/maintenance/presentation/providers/maintenance_provider.dart';
-import 'features/fuel/data/repositories/fuel_repository.dart';
-import 'features/fuel/presentation/providers/fuel_provider.dart';
-import 'features/analytics/presentation/providers/analytics_provider.dart';
-import 'features/settings/data/services/settings_service.dart';
-import 'features/settings/presentation/providers/settings_provider.dart';
 import 'shared/constants/app_theme.dart';
 import 'shared/routes/app_routes.dart';
 
-/// Точка входа в приложение CarAppQ
-/// 
-/// Инициализирует основные сервисы и настраивает провайдеры состояния
-void main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  
-  // Настройка ориентаций экрана
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.portraitDown,
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
-  
-  // Инициализация сервисов приложения
-  await _initializeServices();
-  
-  runApp(const CarAppQ());
-}
+import 'features/vehicles/data/repositories/vehicle_repository.dart';
+import 'features/vehicles/presentation/providers/vehicle_provider.dart';
+
+import 'features/maintenance/data/repositories/maintenance_repository.dart';
+import 'features/maintenance/presentation/providers/maintenance_provider.dart';
+
+import 'features/fuel/data/repositories/fuel_repository.dart';
+import 'features/fuel/presentation/providers/fuel_provider.dart';
+
+import 'features/analytics/presentation/providers/analytics_provider.dart';
+
+import 'features/settings/presentation/providers/settings_provider.dart';
 
 /// Инициализирует критически важные сервисы приложения
 /// 
@@ -44,7 +29,7 @@ void main() async {
 Future<void> _initializeServices() async {
   try {
     // Инициализация базы данных
-    await DatabaseService.instance.database;
+    await DatabaseService().database;
     
     // Инициализация настроек
     await SettingsService.instance.initialize();
@@ -61,6 +46,18 @@ Future<void> _initializeServices() async {
     // Логирование ошибок инициализации
     debugPrint('Ошибка инициализации сервисов: $e');
   }
+}
+
+/// Точка входа в приложение
+void main() async {
+  // Убедимся, что Flutter binding инициализирован
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Инициализируем критически важные сервисы
+  await _initializeServices();
+  
+  // Запускаем приложение
+  runApp(const CarAppQ());
 }
 
 /// Главный виджет приложения CarAppQ
@@ -82,13 +79,13 @@ class CarAppQ extends StatelessWidget {
         // Провайдер для управления автомобилями
         ChangeNotifierProvider(
           create: (context) => VehicleProvider(
-            repository: VehicleRepository(databaseService: DatabaseService.instance),
+            repository: VehicleRepository(databaseService: DatabaseService()),
           ),
         ),
         // Провайдер для управления техобслуживанием
         ChangeNotifierProvider(
           create: (context) => MaintenanceProvider(
-            MaintenanceRepository(DatabaseService.instance),
+            MaintenanceRepository(DatabaseService()),
           ),
         ),
         // Провайдер для управления заправками
